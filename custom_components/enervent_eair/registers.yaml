@@ -1,0 +1,1974 @@
+# Enervent eAir MD & eWind Modbus registers and coils (0-based addresses,
+# matching Enervent's public eAir MD register list and service partner list).
+#
+# Entity keys double as translation keys unless `name` names a shared one.
+# address:     0-based Modbus holding register or coil address
+# space:       `holding` (default, FC03/FC06/FC16) or `coil` (FC01/FC05)
+# read_only:   true for read-only holding registers and status coils
+# bit:         single bit index (0..15) unpacked from a holding register
+# bits:        [start, width] bit slice unpacked from a holding register
+# platform:    implied from space/bit/read_only/options unless set explicitly;
+#              `none` keeps the register internal (used by climate/fan/probe)
+# kind:        value (default), time (hour + `minute`), clock (read-only RTC
+#              hreg 37..42), clock_set (writable RTC hreg 582..586), alarm_log
+#              (7-register log entry), alarms (summary sensor),
+#              acknowledge_alarms (button acknowledging active alarm log
+#              entries), clear_alarm_log (button clearing alarm log hreg
+#              385..524 and hreg 581), service_remaining (days left: hreg 538 -
+#              hreg 710), filter_replaced (button resetting hreg 710 and
+#              clearing active filter alarms unless recently reset), ipv4
+#              (2-register IPv4), ascii (big-endian ASCII string),
+#              efficiency_supply, or efficiency_extract
+# feature:     only created when this optional hardware is installed
+# controller:  only created for `eair` or `ewind`
+# installer:   only created when installer settings are shown
+# volatile:    writes allowed while "Allow changing settings" is off
+# occasional:  rare action (such as confirming a filter change) allowed while
+#              "Allow changing settings" is off, guarded against accidental repeats
+# slow:        true to poll on the 5-minute cadence (plus alarm/service changes)
+# enabled:     true to add the entity enabled; the others start disabled
+
+_maps:
+  temperature: &temperature
+    read_only: true
+    scale: 0.1
+    signed: true
+    unit: "°C"
+    device_class: temperature
+    state_class: measurement
+  percentage: &percentage
+    read_only: true
+    unit: "%"
+    state_class: measurement
+  humidity: &humidity
+    read_only: true
+    unit: "%"
+    device_class: humidity
+    state_class: measurement
+  voltage: &voltage
+    read_only: true
+    scale: 0.1
+    unit: "V"
+    device_class: voltage
+    state_class: measurement
+    category: diagnostic
+  filter_pressure: &filter_pressure
+    read_only: true
+    unit: "Pa"
+    device_class: pressure
+    state_class: measurement
+    feature: filter_pressure
+    enabled: true
+  mode_bit: &mode_bit
+    address: 44
+    read_only: true
+    platform: binary_sensor
+    device_class: running
+  extmode_bit: &extmode_bit
+    address: 45
+    read_only: true
+    platform: binary_sensor
+    device_class: running
+  coil_status: &coil_status
+    space: coil
+    read_only: true
+    platform: binary_sensor
+  coil_switch: &coil_switch
+    space: coil
+    platform: switch
+    category: config
+  installer_coil_switch: &installer_coil_switch
+    <<: *coil_switch
+    installer: true
+  installer_setting: &installer_setting
+    category: config
+    installer: true
+    slow: true
+  alarm_limit_temp: &alarm_limit_temp
+    <<: *installer_setting
+    scale: 0.1
+    signed: true
+    unit: "°C"
+    device_class: temperature
+    min: -20
+    max: 30
+    step: 0.1
+  ai_voltage_limit: &ai_voltage_limit
+    <<: *installer_setting
+    scale: 0.1
+    unit: "V"
+    device_class: voltage
+    min: 0
+    max: 10
+    step: 0.1
+    feature: external_sensors
+  ai_result_limit: &ai_result_limit
+    <<: *installer_setting
+    signed: true
+    min: -1000
+    max: 10000
+    feature: external_sensors
+  ai_type: &ai_type
+    <<: *installer_setting
+    name: analog_input_sensor_type
+    feature: external_sensors
+    options:
+      0: none
+      1: co2_sensor_1
+      2: co2_sensor_2
+      3: co2_sensor_3
+      4: humidity_sensor_1
+      5: humidity_sensor_2
+      6: humidity_sensor_3
+      7: outside_temperature_sensor
+      8: room_temperature_sensor_1
+      9: room_temperature_sensor_2
+      10: room_temperature_sensor_3
+      11: external_temperature_deviation
+      15: supply_duct_pressure_pde10
+      16: extract_duct_pressure_pde30
+      131: hp_aqua
+      140: outside_humidity_rh01
+      141: exhaust_humidity_rh31
+  di_function: &di_function
+    <<: *installer_setting
+    name: digital_input_function
+    options:
+      0: none
+      1: away
+      3: overpressure
+      4: cooker_hood
+      5: vacuum_cleaner
+      10: boost
+      26: supply_fan_guard_pds10
+      29: heat_recovery_alarm
+      34: block_heating
+      35: block_cooling
+      37: extra_time
+      45: defrost_indication
+      130: electric_heater_alarm
+  filter_pressure_range: &filter_pressure_range
+    <<: *installer_setting
+    feature: filter_pressure
+    options:
+      150: range_0_150_pa
+      200: range_0_200_pa
+      250: range_0_250_pa
+      500: range_0_500_pa
+  di_bit: &di_bit
+    address: 789
+    read_only: true
+    platform: binary_sensor
+    feature: board_io
+    category: diagnostic
+  do_bit: &do_bit
+    address: 798
+    read_only: true
+    platform: binary_sensor
+    feature: board_io
+    category: diagnostic
+  timer_function: &timer_function
+    0: "off"
+    1: away
+    2: away_long
+    3: heating_disabled
+    4: cooling_disabled
+    5: temperature_decrease
+    6: max_heating
+    7: max_cooling
+    16: relay
+    17: boost
+    18: closed_circulation
+    30: runtime
+  # Weekday bitmask (hardware-verified Sunday-first):
+  # 1=Sun, 2=Mon, 4=Tue, 8=Wed, 16=Thu, 32=Fri, 64=Sat (127=all, 62=Mon-Fri).
+  week_days: &week_days
+    name: week_program_days
+    min: 0
+    max: 127
+    feature: week_schedule
+    controller: eair
+    category: config
+    slow: true
+    enabled: true
+  week_start: &week_start
+    platform: time
+    kind: time
+    name: week_program_start
+    feature: week_schedule
+    controller: eair
+    category: config
+    slow: true
+    enabled: true
+  week_stop: &week_stop
+    platform: time
+    kind: time
+    name: week_program_stop
+    feature: week_schedule
+    controller: eair
+    category: config
+    slow: true
+    enabled: true
+  week_fn: &week_fn
+    name: week_program_function
+    options: *timer_function
+    feature: week_schedule
+    controller: eair
+    category: config
+    slow: true
+    enabled: true
+  annual_day: &annual_day
+    min: 0
+    max: 31
+    feature: week_schedule
+    controller: eair
+    category: config
+    slow: true
+    enabled: true
+  annual_month: &annual_month
+    min: 0
+    max: 12
+    feature: week_schedule
+    controller: eair
+    category: config
+    slow: true
+    enabled: true
+  annual_start: &annual_start
+    platform: time
+    kind: time
+    name: annual_program_start
+    feature: week_schedule
+    controller: eair
+    category: config
+    slow: true
+    enabled: true
+  annual_stop: &annual_stop
+    platform: time
+    kind: time
+    name: annual_program_stop
+    feature: week_schedule
+    controller: eair
+    category: config
+    slow: true
+    enabled: true
+  annual_fn: &annual_fn
+    name: annual_program_function
+    options: *timer_function
+    feature: week_schedule
+    controller: eair
+    category: config
+    slow: true
+    enabled: true
+  alarm_codes: &alarm_codes
+    1: hrc_supply_air_cold
+    2: supply_air_cold
+    3: supply_air_hot
+    4: room_temperature_high
+    5: extract_air_cold
+    6: extract_air_hot
+    7: heat_pump
+    8: electric_heater_overheat
+    9: return_water_cold
+    10: heat_recovery_wheel
+    11: cooling_alarm
+    12: emergency_stop
+    13: external_alarm
+    14: service_reminder
+    15: pressure_switch_pds10
+    16: supply_filter_dirty
+    17: extract_filter_dirty
+    18: supply_filter_low_pressure
+    19: extract_filter_low_pressure
+    20: supply_fan_pressure
+    21: extract_fan_pressure
+    22: te50_high_temperature
+    24: te52_high_temperature
+    25: supply_fan_rotation
+    26: extract_fan_rotation
+    27: te02_high_temperature
+    28: service_constant_duct_pressure
+  alarm_log: &alarm_log
+    read_only: true
+    kind: alarm_log
+    name: alarm_log
+    feature: alarm_history
+    category: diagnostic
+    slow: true
+    enabled: true
+    options: *alarm_codes
+  installer_fan_speed: &installer_fan_speed
+    <<: *installer_setting
+    unit: "%"
+    min: 20
+    max: 100
+  installer_duct_pressure: &installer_duct_pressure
+    <<: *installer_setting
+    unit: "Pa"
+    device_class: pressure
+    min: 0
+    max: 500
+    feature: external_sensors
+  installer_temp: &installer_temp
+    <<: *installer_setting
+    scale: 0.1
+    signed: true
+    unit: "°C"
+    device_class: temperature
+    step: 0.1
+  installer_temp_delta: &installer_temp_delta
+    <<: *installer_setting
+    scale: 0.1
+    signed: true
+    unit: "°C"
+    device_class: temperature_delta
+    step: 0.1
+  installer_duration_min: &installer_duration_min
+    <<: *installer_setting
+    unit: "min"
+    device_class: duration
+  diag_delay: &diag_delay
+    read_only: true
+    category: diagnostic
+    slow: true
+  diag_ipv4: &diag_ipv4
+    read_only: true
+    kind: ipv4
+    controller: eair
+    category: diagnostic
+    slow: true
+  fan_cal_volt: &fan_cal_volt
+    read_only: true
+    scale: 0.1
+    unit: "V"
+    device_class: voltage
+    category: diagnostic
+    slow: true
+
+alarms: *alarm_codes
+
+detect:
+  heater:
+    addresses: [54, 32, 34]
+    space: coil
+  water_heater:
+    # Unconnected NTC inputs read -36.2 °C (-362) or 0 on MD boards.
+    addresses: [12]
+    signed: true
+    min_value: -300
+    max_value: 1200
+    exclude: [0, -1]
+  preheater:
+    # HREG 590 (preheater_type): 0 = none, 1 = electric, 2 = CHG, 3 = GWC.
+    # Coil 58 (c15) defaults to On even without a preheater, so do not probe it.
+    addresses: [590]
+    values: [1, 2, 3]
+  heat_pump:
+    # TE31 (hreg 11) and TE07 (hreg 16) exist on HP/MDX units; coil 52 (c18)
+    # defaults to On even on units without cooling, so CG/CW coils cannot be
+    # auto-detected and must be ticked manually.
+    addresses: [11, 16]
+    signed: true
+    min_value: -300
+    max_value: 1200
+    exclude: [0, -1]
+  dehumidification:
+    addresses: [36, 33]
+    signed: true
+    min_value: -100
+    max_value: 1000
+    exclude: [0, -1]
+  room_sensor:
+    addresses: [46, 1, 2]
+    signed: true
+    min_value: -300
+    max_value: 1200
+    exclude: [0, -1]
+  filter_pressure:
+    addresses: [14, 15]
+    min_value: 1
+    max_value: 5000
+  circulation_fan:
+    # Uninstalled circulation fan reads 0xFFFF (65535) on MD boards.
+    addresses: [774]
+    min_value: 1
+    max_value: 100
+  external_sensors:
+    addresses: [104, 105, 106, 107, 108, 109, 31, 32]
+    signed: true
+    min_value: -300
+    max_value: 1200
+    exclude: [0, -1]
+  board_io:
+    addresses: [599]
+    min_value: 118
+    max_value: 9999
+
+entities:
+  # --- Core temperatures, fans, humidity & status (hreg 1..49, read-only) ---
+  panel_1_temperature: {<<: *temperature, address: 1, feature: room_sensor}
+  panel_2_temperature: {<<: *temperature, address: 2, feature: room_sensor}
+  supply_fan_speed: {<<: *percentage, address: 3, enabled: true}
+  extract_fan_speed: {<<: *percentage, address: 4, enabled: true}
+  upcoming_time_program:
+    address: 5
+    read_only: true
+    controller: eair
+    category: diagnostic
+  fresh_air_temperature: {<<: *temperature, address: 6, enabled: true}
+  supply_air_after_hrc_temperature: {<<: *temperature, address: 7, enabled: true}
+  supply_air_temperature: {<<: *temperature, address: 8, enabled: true}
+  exhaust_air_temperature: {<<: *temperature, address: 9, enabled: true}
+  extract_air_temperature: {<<: *temperature, address: 10, enabled: true}
+  extract_air_before_hrc_temperature: {<<: *temperature, address: 11, feature: heat_pump}
+  return_water_temperature:
+    <<: *temperature
+    address: 12
+    feature: water_heater
+    enabled: true
+  extract_air_humidity: {<<: *humidity, address: 13, enabled: true}
+  supply_filter_pressure: {<<: *filter_pressure, address: 14}
+  extract_filter_pressure: {<<: *filter_pressure, address: 15}
+  hp_supply_air_temperature: {<<: *temperature, address: 16, feature: heat_pump}
+
+  analog_input_1_voltage:
+    <<: *voltage
+    address: 17
+    name: analog_input_voltage
+    placeholders: {number: "1"}
+    feature: external_sensors
+  analog_input_2_voltage:
+    <<: *voltage
+    address: 18
+    name: analog_input_voltage
+    placeholders: {number: "2"}
+    feature: external_sensors
+  analog_input_3_voltage:
+    <<: *voltage
+    address: 19
+    name: analog_input_voltage
+    placeholders: {number: "3"}
+    feature: external_sensors
+  analog_input_4_voltage:
+    <<: *voltage
+    address: 20
+    name: analog_input_voltage
+    placeholders: {number: "4"}
+    feature: external_sensors
+  analog_input_5_voltage:
+    <<: *voltage
+    address: 21
+    name: analog_input_voltage
+    placeholders: {number: "5"}
+    feature: external_sensors
+  analog_input_6_voltage:
+    <<: *voltage
+    address: 22
+    name: analog_input_voltage
+    placeholders: {number: "6"}
+    feature: external_sensors
+
+  analog_input_1_value:
+    address: 23
+    read_only: true
+    signed: true
+    name: analog_input_value
+    placeholders: {number: "1"}
+    state_class: measurement
+    feature: external_sensors
+  analog_input_2_value:
+    address: 24
+    read_only: true
+    signed: true
+    name: analog_input_value
+    placeholders: {number: "2"}
+    state_class: measurement
+    feature: external_sensors
+  analog_input_3_value:
+    address: 25
+    read_only: true
+    signed: true
+    name: analog_input_value
+    placeholders: {number: "3"}
+    state_class: measurement
+    feature: external_sensors
+  analog_input_4_value:
+    address: 26
+    read_only: true
+    signed: true
+    name: analog_input_value
+    placeholders: {number: "4"}
+    state_class: measurement
+    feature: external_sensors
+  analog_input_5_value:
+    address: 27
+    read_only: true
+    signed: true
+    name: analog_input_value
+    placeholders: {number: "5"}
+    state_class: measurement
+    feature: external_sensors
+  analog_input_6_value:
+    address: 28
+    read_only: true
+    signed: true
+    name: analog_input_value
+    placeholders: {number: "6"}
+    state_class: measurement
+    feature: external_sensors
+
+  heat_recovery_efficiency_supply:
+    <<: *percentage
+    address: 29
+    kind: efficiency_supply
+    enabled: true
+  heat_recovery_efficiency_extract:
+    <<: *percentage
+    address: 30
+    kind: efficiency_extract
+    enabled: true
+  ntc_x6_temperature: {<<: *temperature, address: 31, feature: external_sensors}
+  ntc_x7_temperature: {<<: *temperature, address: 32, feature: external_sensors}
+  absolute_humidity_control_output:
+    <<: *percentage
+    address: 33
+    signed: true
+    feature: dehumidification
+
+  # hreg 34 (HREG_NWK_STATUS) is omitted: on MD Rev.C SW 1.44 it stays stuck at
+  # 0x0001 (EMAC_STATUS_FAIL, link bit 4 = 0) even over working Modbus TCP.
+
+  extract_air_humidity_48h_average: {<<: *humidity, address: 35}
+  supply_air_absolute_humidity:
+    address: 36
+    read_only: true
+    scale: 0.1
+    unit: "g/kg"
+    state_class: measurement
+    feature: dehumidification
+
+  clock_offset:
+    address: 37
+    read_only: true
+    kind: clock
+    unit: "min"
+    device_class: duration
+    state_class: measurement
+    category: diagnostic
+
+  # HREG_MODE (hreg 44): core probe register + individual mode status bits.
+  mode:
+    address: 44
+    read_only: true
+    platform: none
+  max_cooling_active: {<<: *mode_bit, bit: 0, feature: cooler, controller: eair}
+  max_heating_active: {<<: *mode_bit, bit: 1, feature: heater, controller: eair}
+  stopped_by_alarm:
+    address: 44
+    bit: 2
+    read_only: true
+    platform: binary_sensor
+    device_class: problem
+    category: diagnostic
+  stopped_by_request:
+    address: 44
+    bit: 3
+    read_only: true
+    platform: binary_sensor
+    category: diagnostic
+  away_active: {<<: *mode_bit, bit: 4}
+  temperature_boost_active: {<<: *mode_bit, bit: 6, controller: eair}
+  co2_boost_active: {<<: *mode_bit, bit: 7, feature: external_sensors}
+  humidity_boost_active: {<<: *mode_bit, bit: 8}
+  manual_boost_active: {<<: *mode_bit, bit: 9}
+  overpressure_active: {<<: *mode_bit, bit: 10}
+  cooker_hood_active: {<<: *mode_bit, bit: 11, feature: cooker_hood}
+  vacuum_cleaner_active: {<<: *mode_bit, bit: 12, feature: vacuum_cleaner}
+  heater_cool_off_active: {<<: *mode_bit, bit: 13, feature: heater}
+  summer_night_cooling_active: {<<: *mode_bit, bit: 14, controller: eair}
+  defrosting_active: {<<: *mode_bit, bit: 15}
+
+  # HREG_EXTMODE (hreg 45): temperature control step + extended flags.
+  temperature_control_step:
+    address: 45
+    bits: [0, 4]
+    read_only: true
+    platform: sensor
+    enabled: true
+    options:
+      0: none
+      1: cooling
+      2: heat_recovery
+      4: heating
+      7: startup
+      8: dehumidification
+  hp_defrosting_active: {<<: *extmode_bit, bit: 12, feature: heat_pump}
+  hp_compressor_limited:
+    address: 45
+    bit: 13
+    read_only: true
+    platform: binary_sensor
+    category: diagnostic
+    feature: heat_pump
+  preheating_active: {<<: *extmode_bit, bit: 14, feature: preheater}
+  aqua_mode_active: {<<: *extmode_bit, bit: 15, feature: heat_pump}
+
+  room_temperature:
+    <<: *temperature
+    address: 46
+    feature: room_sensor
+    enabled: true
+  cascade_setpoint: {<<: *temperature, address: 47}
+  display_setpoint: {<<: *temperature, address: 48}
+  temperature_controller_output:
+    <<: *percentage
+    address: 49
+    signed: true
+    enabled: true
+
+  # --- Mode fan speed setpoints, boosts & summer night cooling (hreg 51..103, installer) ---
+  home_supply_fan_speed_setpoint: {<<: *installer_fan_speed, address: 51}
+  home_extract_fan_speed_setpoint: {<<: *installer_fan_speed, address: 52}
+  overpressure_supply_fan_speed_setpoint: {<<: *installer_fan_speed, address: 54}
+  overpressure_extract_fan_speed_setpoint: {<<: *installer_fan_speed, address: 55}
+  overpressure_duration: {<<: *installer_duration_min, address: 56, min: 0, max: 15}
+  cooker_hood_supply_fan_speed_setpoint:
+    <<: *installer_fan_speed
+    address: 58
+    feature: cooker_hood
+  cooker_hood_extract_fan_speed_setpoint:
+    <<: *installer_fan_speed
+    address: 59
+    feature: cooker_hood
+  vacuum_cleaner_supply_fan_speed_setpoint:
+    <<: *installer_fan_speed
+    address: 60
+    feature: vacuum_cleaner
+  vacuum_cleaner_extract_fan_speed_setpoint:
+    <<: *installer_fan_speed
+    address: 61
+    feature: vacuum_cleaner
+  cooker_hood_vacuum_supply_fan_speed_setpoint:
+    <<: *installer_fan_speed
+    address: 62
+    feature: [cooker_hood, vacuum_cleaner]
+  cooker_hood_vacuum_extract_fan_speed_setpoint:
+    <<: *installer_fan_speed
+    address: 63
+    feature: [cooker_hood, vacuum_cleaner]
+  cooker_hood_vacuum_overpressure_supply_fan_speed_setpoint:
+    <<: *installer_fan_speed
+    address: 64
+    feature: [cooker_hood, vacuum_cleaner]
+  cooker_hood_vacuum_overpressure_extract_fan_speed_setpoint:
+    <<: *installer_fan_speed
+    address: 65
+    feature: [cooker_hood, vacuum_cleaner]
+  manual_boost_duration: {<<: *installer_duration_min, address: 66, min: 1, max: 500}
+  manual_boost_supply_fan_speed_setpoint: {<<: *installer_fan_speed, address: 67}
+  manual_boost_extract_fan_speed_setpoint: {<<: *installer_fan_speed, address: 68}
+  humidity_boost_winter_threshold:
+    <<: *installer_setting
+    address: 69
+    unit: "%"
+    device_class: humidity
+    min: 10
+    max: 100
+  humidity_boost_summer_offset:
+    <<: *installer_setting
+    address: 70
+    unit: "%"
+    min: 5
+    max: 30
+  humidity_boost_max_supply_fan_speed_setpoint: {<<: *installer_fan_speed, address: 72}
+  humidity_boost_max_extract_fan_speed_setpoint: {<<: *installer_fan_speed, address: 74}
+  co2_boost_threshold:
+    <<: *installer_setting
+    address: 76
+    unit: "ppm"
+    device_class: carbon_dioxide
+    min: 400
+    max: 3000
+    feature: external_sensors
+  co2_boost_max_supply_fan_speed_setpoint:
+    <<: *installer_fan_speed
+    address: 77
+    feature: external_sensors
+  co2_boost_max_extract_fan_speed_setpoint:
+    <<: *installer_fan_speed
+    address: 79
+    feature: external_sensors
+  temperature_boost_sensor:
+    <<: *installer_setting
+    address: 82
+    controller: eair
+    options:
+      1: room_temperature_average
+      9: extract_air
+  temperature_boost_max_supply_fan_speed_setpoint:
+    <<: *installer_fan_speed
+    address: 83
+    controller: eair
+  temperature_boost_max_extract_fan_speed_setpoint:
+    <<: *installer_fan_speed
+    address: 88
+    controller: eair
+  summer_night_cooling_supply_fan_speed_setpoint:
+    <<: *installer_fan_speed
+    address: 89
+    controller: eair
+  summer_night_cooling_extract_fan_speed_setpoint:
+    <<: *installer_fan_speed
+    address: 90
+    controller: eair
+  summer_night_cooling_supply_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 91
+    controller: eair
+  summer_night_cooling_extract_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 92
+    controller: eair
+  summer_night_cooling_outdoor_limit:
+    <<: *installer_temp
+    address: 93
+    min: 0
+    max: 25
+    controller: eair
+  summer_night_cooling_start_temperature:
+    <<: *installer_temp
+    address: 94
+    min: 15
+    max: 35
+    controller: eair
+  summer_night_cooling_stop_temperature:
+    <<: *installer_temp
+    address: 95
+    min: 10
+    max: 30
+    controller: eair
+  summer_night_cooling_temp_diff:
+    <<: *installer_temp_delta
+    address: 96
+    min: 0
+    max: 15
+    controller: eair
+  summer_night_cooling_weekdays:
+    <<: *installer_setting
+    address: 97
+    min: 0
+    max: 127
+    controller: eair
+  summer_night_cooling_start_hour:
+    <<: *installer_setting
+    address: 98
+    unit: "h"
+    min: 0
+    max: 23
+    controller: eair
+  summer_night_cooling_stop_hour:
+    <<: *installer_setting
+    address: 99
+    unit: "h"
+    min: 0
+    max: 23
+    controller: eair
+  away_supply_fan_speed_setpoint: {<<: *installer_fan_speed, address: 100}
+  away_temperature_drop:
+    <<: *installer_temp_delta
+    address: 101
+    min: 0
+    max: 15
+    step: 1
+  away_extract_fan_speed_setpoint: {<<: *installer_fan_speed, address: 102}
+
+  # --- Analog input configuration (hreg 104..133, installer) ---
+  analog_input_1_sensor_type: {<<: *ai_type, address: 104, placeholders: {number: "1"}}
+  analog_input_2_sensor_type: {<<: *ai_type, address: 105, placeholders: {number: "2"}}
+  analog_input_3_sensor_type: {<<: *ai_type, address: 106, placeholders: {number: "3"}}
+  analog_input_4_sensor_type: {<<: *ai_type, address: 107, placeholders: {number: "4"}}
+  analog_input_5_sensor_type: {<<: *ai_type, address: 108, placeholders: {number: "5"}}
+  analog_input_6_sensor_type: {<<: *ai_type, address: 109, placeholders: {number: "6"}}
+
+  analog_input_1_voltage_low:
+    <<: *ai_voltage_limit
+    address: 110
+    name: analog_input_voltage_low
+    placeholders: {number: "1"}
+  analog_input_2_voltage_low:
+    <<: *ai_voltage_limit
+    address: 111
+    name: analog_input_voltage_low
+    placeholders: {number: "2"}
+  analog_input_3_voltage_low:
+    <<: *ai_voltage_limit
+    address: 112
+    name: analog_input_voltage_low
+    placeholders: {number: "3"}
+  analog_input_4_voltage_low:
+    <<: *ai_voltage_limit
+    address: 113
+    name: analog_input_voltage_low
+    placeholders: {number: "4"}
+  analog_input_5_voltage_low:
+    <<: *ai_voltage_limit
+    address: 114
+    name: analog_input_voltage_low
+    placeholders: {number: "5"}
+  analog_input_6_voltage_low:
+    <<: *ai_voltage_limit
+    address: 115
+    name: analog_input_voltage_low
+    placeholders: {number: "6"}
+
+  analog_input_1_voltage_high:
+    <<: *ai_voltage_limit
+    address: 116
+    name: analog_input_voltage_high
+    placeholders: {number: "1"}
+  analog_input_2_voltage_high:
+    <<: *ai_voltage_limit
+    address: 117
+    name: analog_input_voltage_high
+    placeholders: {number: "2"}
+  analog_input_3_voltage_high:
+    <<: *ai_voltage_limit
+    address: 118
+    name: analog_input_voltage_high
+    placeholders: {number: "3"}
+  analog_input_4_voltage_high:
+    <<: *ai_voltage_limit
+    address: 119
+    name: analog_input_voltage_high
+    placeholders: {number: "4"}
+  analog_input_5_voltage_high:
+    <<: *ai_voltage_limit
+    address: 120
+    name: analog_input_voltage_high
+    placeholders: {number: "5"}
+  analog_input_6_voltage_high:
+    <<: *ai_voltage_limit
+    address: 121
+    name: analog_input_voltage_high
+    placeholders: {number: "6"}
+
+  analog_input_1_result_low:
+    <<: *ai_result_limit
+    address: 122
+    name: analog_input_result_low
+    placeholders: {number: "1"}
+  analog_input_2_result_low:
+    <<: *ai_result_limit
+    address: 123
+    name: analog_input_result_low
+    placeholders: {number: "2"}
+  analog_input_3_result_low:
+    <<: *ai_result_limit
+    address: 124
+    name: analog_input_result_low
+    placeholders: {number: "3"}
+  analog_input_4_result_low:
+    <<: *ai_result_limit
+    address: 125
+    name: analog_input_result_low
+    placeholders: {number: "4"}
+  analog_input_5_result_low:
+    <<: *ai_result_limit
+    address: 126
+    name: analog_input_result_low
+    placeholders: {number: "5"}
+  analog_input_6_result_low:
+    <<: *ai_result_limit
+    address: 127
+    name: analog_input_result_low
+    placeholders: {number: "6"}
+
+  analog_input_1_result_high:
+    <<: *ai_result_limit
+    address: 128
+    name: analog_input_result_high
+    placeholders: {number: "1"}
+  analog_input_2_result_high:
+    <<: *ai_result_limit
+    address: 129
+    name: analog_input_result_high
+    placeholders: {number: "2"}
+  analog_input_3_result_high:
+    <<: *ai_result_limit
+    address: 130
+    name: analog_input_result_high
+    placeholders: {number: "3"}
+  analog_input_4_result_high:
+    <<: *ai_result_limit
+    address: 131
+    name: analog_input_result_high
+    placeholders: {number: "4"}
+  analog_input_5_result_high:
+    <<: *ai_result_limit
+    address: 132
+    name: analog_input_result_high
+    placeholders: {number: "5"}
+  analog_input_6_result_high:
+    <<: *ai_result_limit
+    address: 133
+    name: analog_input_result_high
+    placeholders: {number: "6"}
+
+  # --- Temperature settings (hreg 134..172) ---
+  outdoor_air_24h_average: {<<: *temperature, address: 134}
+  temperature_setpoint:
+    address: 135
+    scale: 0.1
+    signed: true
+    platform: none
+  temperature_control_mode:
+    address: 136
+    category: config
+    slow: true
+    options:
+      1: supply_air
+      2: extract_air
+      3: room_temperature_average
+  summer_winter_threshold:
+    <<: *installer_setting
+    address: 137
+    scale: 0.1
+    signed: true
+    unit: "°C"
+    device_class: temperature
+    min: -10
+    max: 15
+    step: 0.1
+  supply_air_min_limit: {<<: *installer_temp, address: 138, min: 5, max: 25}
+  supply_air_max_limit: {<<: *installer_temp, address: 139, min: 15, max: 45}
+  hp_min_supply_fan_speed_setpoint:
+    <<: *installer_fan_speed
+    address: 155
+    feature: heat_pump
+  hp_min_extract_fan_speed_setpoint:
+    <<: *installer_fan_speed
+    address: 156
+    feature: heat_pump
+  winter_boost_outdoor_limit:
+    <<: *installer_temp
+    address: 157
+    min: -10
+    max: 20
+    step: 1
+  home_supply_duct_pressure_setpoint: {<<: *installer_duct_pressure, address: 162}
+  home_extract_duct_pressure_setpoint: {<<: *installer_duct_pressure, address: 163}
+  cooling_outdoor_limit: {<<: *installer_temp, address: 164, min: 0, max: 35}
+  temperature_decrease_value:
+    address: 172
+    scale: 0.1
+    signed: true
+    unit: "°C"
+    device_class: temperature_delta
+    min: -15
+    max: 15
+    step: 0.1
+    controller: eair
+    category: config
+
+  # --- Digital input configuration (hreg 184..192 = DI1..DI9, installer) ---
+  # DI10..DI12 (hreg 193..195) are factory-wired internal inputs not exposed on the panel.
+  digital_input_1_function: {<<: *di_function, address: 184, placeholders: {number: "1"}}
+  digital_input_2_function: {<<: *di_function, address: 185, placeholders: {number: "2"}}
+  digital_input_3_function: {<<: *di_function, address: 186, placeholders: {number: "3"}}
+  digital_input_4_function: {<<: *di_function, address: 187, placeholders: {number: "4"}}
+  digital_input_5_function: {<<: *di_function, address: 188, placeholders: {number: "5"}}
+  digital_input_6_function: {<<: *di_function, address: 189, placeholders: {number: "6"}}
+  digital_input_7_function: {<<: *di_function, address: 190, placeholders: {number: "7"}}
+  digital_input_8_function: {<<: *di_function, address: 191, placeholders: {number: "8"}}
+  digital_input_9_function: {<<: *di_function, address: 192, placeholders: {number: "9"}}
+
+  heating_outdoor_limit:
+    <<: *installer_temp
+    address: 196
+    min: -5
+    max: 25
+    step: 1
+    feature: heater
+  hp_min_supply_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 197
+    feature: [heat_pump, external_sensors]
+  hp_min_extract_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 198
+    feature: [heat_pump, external_sensors]
+  use_mode:
+    <<: *installer_setting
+    address: 199
+    controller: eair
+    options:
+      1: home
+      2: office
+
+  # --- Week timer slots 1..20 (hreg 210..329) ---
+  week_program_1_days: {<<: *week_days, address: 210, placeholders: {slot: "1"}}
+  week_program_1_start: {<<: *week_start, address: 211, minute: 212, placeholders: {slot: "1"}}
+  week_program_1_stop: {<<: *week_stop, address: 213, minute: 214, placeholders: {slot: "1"}}
+  week_program_1_function: {<<: *week_fn, address: 215, placeholders: {slot: "1"}}
+  week_program_2_days: {<<: *week_days, address: 216, placeholders: {slot: "2"}}
+  week_program_2_start: {<<: *week_start, address: 217, minute: 218, placeholders: {slot: "2"}}
+  week_program_2_stop: {<<: *week_stop, address: 219, minute: 220, placeholders: {slot: "2"}}
+  week_program_2_function: {<<: *week_fn, address: 221, placeholders: {slot: "2"}}
+  week_program_3_days: {<<: *week_days, address: 222, placeholders: {slot: "3"}}
+  week_program_3_start: {<<: *week_start, address: 223, minute: 224, placeholders: {slot: "3"}}
+  week_program_3_stop: {<<: *week_stop, address: 225, minute: 226, placeholders: {slot: "3"}}
+  week_program_3_function: {<<: *week_fn, address: 227, placeholders: {slot: "3"}}
+  week_program_4_days: {<<: *week_days, address: 228, placeholders: {slot: "4"}}
+  week_program_4_start: {<<: *week_start, address: 229, minute: 230, placeholders: {slot: "4"}}
+  week_program_4_stop: {<<: *week_stop, address: 231, minute: 232, placeholders: {slot: "4"}}
+  week_program_4_function: {<<: *week_fn, address: 233, placeholders: {slot: "4"}}
+  week_program_5_days: {<<: *week_days, address: 234, placeholders: {slot: "5"}}
+  week_program_5_start: {<<: *week_start, address: 235, minute: 236, placeholders: {slot: "5"}}
+  week_program_5_stop: {<<: *week_stop, address: 237, minute: 238, placeholders: {slot: "5"}}
+  week_program_5_function: {<<: *week_fn, address: 239, placeholders: {slot: "5"}}
+  week_program_6_days: {<<: *week_days, address: 240, placeholders: {slot: "6"}}
+  week_program_6_start: {<<: *week_start, address: 241, minute: 242, placeholders: {slot: "6"}}
+  week_program_6_stop: {<<: *week_stop, address: 243, minute: 244, placeholders: {slot: "6"}}
+  week_program_6_function: {<<: *week_fn, address: 245, placeholders: {slot: "6"}}
+  week_program_7_days: {<<: *week_days, address: 246, placeholders: {slot: "7"}}
+  week_program_7_start: {<<: *week_start, address: 247, minute: 248, placeholders: {slot: "7"}}
+  week_program_7_stop: {<<: *week_stop, address: 249, minute: 250, placeholders: {slot: "7"}}
+  week_program_7_function: {<<: *week_fn, address: 251, placeholders: {slot: "7"}}
+  week_program_8_days: {<<: *week_days, address: 252, placeholders: {slot: "8"}}
+  week_program_8_start: {<<: *week_start, address: 253, minute: 254, placeholders: {slot: "8"}}
+  week_program_8_stop: {<<: *week_stop, address: 255, minute: 256, placeholders: {slot: "8"}}
+  week_program_8_function: {<<: *week_fn, address: 257, placeholders: {slot: "8"}}
+  week_program_9_days: {<<: *week_days, address: 258, placeholders: {slot: "9"}}
+  week_program_9_start: {<<: *week_start, address: 259, minute: 260, placeholders: {slot: "9"}}
+  week_program_9_stop: {<<: *week_stop, address: 261, minute: 262, placeholders: {slot: "9"}}
+  week_program_9_function: {<<: *week_fn, address: 263, placeholders: {slot: "9"}}
+  week_program_10_days: {<<: *week_days, address: 264, placeholders: {slot: "10"}}
+  week_program_10_start: {<<: *week_start, address: 265, minute: 266, placeholders: {slot: "10"}}
+  week_program_10_stop: {<<: *week_stop, address: 267, minute: 268, placeholders: {slot: "10"}}
+  week_program_10_function: {<<: *week_fn, address: 269, placeholders: {slot: "10"}}
+  week_program_11_days: {<<: *week_days, address: 270, placeholders: {slot: "11"}}
+  week_program_11_start: {<<: *week_start, address: 271, minute: 272, placeholders: {slot: "11"}}
+  week_program_11_stop: {<<: *week_stop, address: 273, minute: 274, placeholders: {slot: "11"}}
+  week_program_11_function: {<<: *week_fn, address: 275, placeholders: {slot: "11"}}
+  week_program_12_days: {<<: *week_days, address: 276, placeholders: {slot: "12"}}
+  week_program_12_start: {<<: *week_start, address: 277, minute: 278, placeholders: {slot: "12"}}
+  week_program_12_stop: {<<: *week_stop, address: 279, minute: 280, placeholders: {slot: "12"}}
+  week_program_12_function: {<<: *week_fn, address: 281, placeholders: {slot: "12"}}
+  week_program_13_days: {<<: *week_days, address: 282, placeholders: {slot: "13"}}
+  week_program_13_start: {<<: *week_start, address: 283, minute: 284, placeholders: {slot: "13"}}
+  week_program_13_stop: {<<: *week_stop, address: 285, minute: 286, placeholders: {slot: "13"}}
+  week_program_13_function: {<<: *week_fn, address: 287, placeholders: {slot: "13"}}
+  week_program_14_days: {<<: *week_days, address: 288, placeholders: {slot: "14"}}
+  week_program_14_start: {<<: *week_start, address: 289, minute: 290, placeholders: {slot: "14"}}
+  week_program_14_stop: {<<: *week_stop, address: 291, minute: 292, placeholders: {slot: "14"}}
+  week_program_14_function: {<<: *week_fn, address: 293, placeholders: {slot: "14"}}
+  week_program_15_days: {<<: *week_days, address: 294, placeholders: {slot: "15"}}
+  week_program_15_start: {<<: *week_start, address: 295, minute: 296, placeholders: {slot: "15"}}
+  week_program_15_stop: {<<: *week_stop, address: 297, minute: 298, placeholders: {slot: "15"}}
+  week_program_15_function: {<<: *week_fn, address: 299, placeholders: {slot: "15"}}
+  week_program_16_days: {<<: *week_days, address: 300, placeholders: {slot: "16"}}
+  week_program_16_start: {<<: *week_start, address: 301, minute: 302, placeholders: {slot: "16"}}
+  week_program_16_stop: {<<: *week_stop, address: 303, minute: 304, placeholders: {slot: "16"}}
+  week_program_16_function: {<<: *week_fn, address: 305, placeholders: {slot: "16"}}
+  week_program_17_days: {<<: *week_days, address: 306, placeholders: {slot: "17"}}
+  week_program_17_start: {<<: *week_start, address: 307, minute: 308, placeholders: {slot: "17"}}
+  week_program_17_stop: {<<: *week_stop, address: 309, minute: 310, placeholders: {slot: "17"}}
+  week_program_17_function: {<<: *week_fn, address: 311, placeholders: {slot: "17"}}
+  week_program_18_days: {<<: *week_days, address: 312, placeholders: {slot: "18"}}
+  week_program_18_start: {<<: *week_start, address: 313, minute: 314, placeholders: {slot: "18"}}
+  week_program_18_stop: {<<: *week_stop, address: 315, minute: 316, placeholders: {slot: "18"}}
+  week_program_18_function: {<<: *week_fn, address: 317, placeholders: {slot: "18"}}
+  week_program_19_days: {<<: *week_days, address: 318, placeholders: {slot: "19"}}
+  week_program_19_start: {<<: *week_start, address: 319, minute: 320, placeholders: {slot: "19"}}
+  week_program_19_stop: {<<: *week_stop, address: 321, minute: 322, placeholders: {slot: "19"}}
+  week_program_19_function: {<<: *week_fn, address: 323, placeholders: {slot: "19"}}
+  week_program_20_days: {<<: *week_days, address: 324, placeholders: {slot: "20"}}
+  week_program_20_start: {<<: *week_start, address: 325, minute: 326, placeholders: {slot: "20"}}
+  week_program_20_stop: {<<: *week_stop, address: 327, minute: 328, placeholders: {slot: "20"}}
+  week_program_20_function: {<<: *week_fn, address: 329, placeholders: {slot: "20"}}
+
+  # --- Annual timer slots 1..5 interleaved around hreg 332..376 (hreg 330..384) ---
+  # Each 11-register annual slot skips its unused start_year (+2) and stop_year (+7)
+  # offsets, which Enervent repurposed for active_week_programs (332),
+  # active_extended_programs (337), uptime (343), active_panel_bus_units (348),
+  # bootloader (354), and filter_test_* (359, 365, 370, 376).
+  annual_program_1_start_day: {<<: *annual_day, address: 330, name: annual_program_start_day, placeholders: {slot: "1"}}
+  annual_program_1_start_month: {<<: *annual_month, address: 331, name: annual_program_start_month, placeholders: {slot: "1"}}
+  annual_program_1_start: {<<: *annual_start, address: 333, minute: 334, placeholders: {slot: "1"}}
+  annual_program_1_stop_day: {<<: *annual_day, address: 335, name: annual_program_stop_day, placeholders: {slot: "1"}}
+  annual_program_1_stop_month: {<<: *annual_month, address: 336, name: annual_program_stop_month, placeholders: {slot: "1"}}
+  annual_program_1_stop: {<<: *annual_stop, address: 338, minute: 339, placeholders: {slot: "1"}}
+  annual_program_1_function: {<<: *annual_fn, address: 340, placeholders: {slot: "1"}}
+  annual_program_2_start_day: {<<: *annual_day, address: 341, name: annual_program_start_day, placeholders: {slot: "2"}}
+  annual_program_2_start_month: {<<: *annual_month, address: 342, name: annual_program_start_month, placeholders: {slot: "2"}}
+  annual_program_2_start: {<<: *annual_start, address: 344, minute: 345, placeholders: {slot: "2"}}
+  annual_program_2_stop_day: {<<: *annual_day, address: 346, name: annual_program_stop_day, placeholders: {slot: "2"}}
+  annual_program_2_stop_month: {<<: *annual_month, address: 347, name: annual_program_stop_month, placeholders: {slot: "2"}}
+  annual_program_2_stop: {<<: *annual_stop, address: 349, minute: 350, placeholders: {slot: "2"}}
+  annual_program_2_function: {<<: *annual_fn, address: 351, placeholders: {slot: "2"}}
+  annual_program_3_start_day: {<<: *annual_day, address: 352, name: annual_program_start_day, placeholders: {slot: "3"}}
+  annual_program_3_start_month: {<<: *annual_month, address: 353, name: annual_program_start_month, placeholders: {slot: "3"}}
+  annual_program_3_start: {<<: *annual_start, address: 355, minute: 356, placeholders: {slot: "3"}}
+  annual_program_3_stop_day: {<<: *annual_day, address: 357, name: annual_program_stop_day, placeholders: {slot: "3"}}
+  annual_program_3_stop_month: {<<: *annual_month, address: 358, name: annual_program_stop_month, placeholders: {slot: "3"}}
+  annual_program_3_stop: {<<: *annual_stop, address: 360, minute: 361, placeholders: {slot: "3"}}
+  annual_program_3_function: {<<: *annual_fn, address: 362, placeholders: {slot: "3"}}
+  annual_program_4_start_day: {<<: *annual_day, address: 363, name: annual_program_start_day, placeholders: {slot: "4"}}
+  annual_program_4_start_month: {<<: *annual_month, address: 364, name: annual_program_start_month, placeholders: {slot: "4"}}
+  annual_program_4_start: {<<: *annual_start, address: 366, minute: 367, placeholders: {slot: "4"}}
+  annual_program_4_stop_day: {<<: *annual_day, address: 368, name: annual_program_stop_day, placeholders: {slot: "4"}}
+  annual_program_4_stop_month: {<<: *annual_month, address: 369, name: annual_program_stop_month, placeholders: {slot: "4"}}
+  annual_program_4_stop: {<<: *annual_stop, address: 371, minute: 372, placeholders: {slot: "4"}}
+  annual_program_4_function: {<<: *annual_fn, address: 373, placeholders: {slot: "4"}}
+  annual_program_5_start_day: {<<: *annual_day, address: 374, name: annual_program_start_day, placeholders: {slot: "5"}}
+  annual_program_5_start_month: {<<: *annual_month, address: 375, name: annual_program_start_month, placeholders: {slot: "5"}}
+  annual_program_5_start: {<<: *annual_start, address: 377, minute: 378, placeholders: {slot: "5"}}
+  annual_program_5_stop_day: {<<: *annual_day, address: 379, name: annual_program_stop_day, placeholders: {slot: "5"}}
+  annual_program_5_stop_month: {<<: *annual_month, address: 380, name: annual_program_stop_month, placeholders: {slot: "5"}}
+  annual_program_5_stop: {<<: *annual_stop, address: 382, minute: 383, placeholders: {slot: "5"}}
+  annual_program_5_function: {<<: *annual_fn, address: 384, placeholders: {slot: "5"}}
+
+  # --- Active time programs, uptime, bus units & filter test (hreg 332..376) ---
+  active_week_programs:
+    address: 332
+    read_only: true
+    controller: eair
+    category: diagnostic
+  active_extended_programs:
+    address: 337
+    read_only: true
+    controller: eair
+    category: diagnostic
+  uptime:
+    address: 343
+    read_only: true
+    unit: "min"
+    suggested_unit: "d"
+    device_class: duration
+    state_class: measurement
+    category: diagnostic
+  active_panel_bus_units:
+    address: 348
+    read_only: true
+    state_class: measurement
+    category: diagnostic
+  filter_test_hour:
+    <<: *installer_setting
+    address: 359
+    unit: "h"
+    min: 0
+    max: 23
+    feature: filter_pressure
+  filter_test_days:
+    <<: *installer_setting
+    address: 365
+    min: 0
+    max: 127
+    feature: filter_pressure
+  filter_test_supply_fan_speed:
+    <<: *installer_setting
+    address: 370
+    unit: "%"
+    min: 0
+    max: 100
+    feature: filter_pressure
+  filter_test_extract_fan_speed:
+    <<: *installer_setting
+    address: 376
+    unit: "%"
+    min: 0
+    max: 100
+    feature: filter_pressure
+
+  # --- Alarm log entries 1..20 (hreg 385..524, 7 regs each) ---
+  alarm_log_1: {<<: *alarm_log, address: 385, placeholders: {number: "1"}}
+  alarm_log_2: {<<: *alarm_log, address: 392, placeholders: {number: "2"}}
+  alarm_log_3: {<<: *alarm_log, address: 399, placeholders: {number: "3"}}
+  alarm_log_4: {<<: *alarm_log, address: 406, placeholders: {number: "4"}}
+  alarm_log_5: {<<: *alarm_log, address: 413, placeholders: {number: "5"}}
+  alarm_log_6: {<<: *alarm_log, address: 420, placeholders: {number: "6"}}
+  alarm_log_7: {<<: *alarm_log, address: 427, placeholders: {number: "7"}}
+  alarm_log_8: {<<: *alarm_log, address: 434, placeholders: {number: "8"}}
+  alarm_log_9: {<<: *alarm_log, address: 441, placeholders: {number: "9"}}
+  alarm_log_10: {<<: *alarm_log, address: 448, placeholders: {number: "10"}}
+  alarm_log_11: {<<: *alarm_log, address: 455, placeholders: {number: "11"}}
+  alarm_log_12: {<<: *alarm_log, address: 462, placeholders: {number: "12"}}
+  alarm_log_13: {<<: *alarm_log, address: 469, placeholders: {number: "13"}}
+  alarm_log_14: {<<: *alarm_log, address: 476, placeholders: {number: "14"}}
+  alarm_log_15: {<<: *alarm_log, address: 483, placeholders: {number: "15"}}
+  alarm_log_16: {<<: *alarm_log, address: 490, placeholders: {number: "16"}}
+  alarm_log_17: {<<: *alarm_log, address: 497, placeholders: {number: "17"}}
+  alarm_log_18: {<<: *alarm_log, address: 504, placeholders: {number: "18"}}
+  alarm_log_19: {<<: *alarm_log, address: 511, placeholders: {number: "19"}}
+  alarm_log_20: {<<: *alarm_log, address: 518, placeholders: {number: "20"}}
+
+  # --- Alarm trigger delays (hreg 525..537, alarm codes 1..13, observed) ---
+  hrc_supply_cold_alarm_delay: {<<: *diag_delay, address: 525}
+  supply_cold_alarm_delay: {<<: *diag_delay, address: 526}
+  supply_hot_alarm_delay: {<<: *diag_delay, address: 527}
+  room_hot_alarm_delay: {<<: *diag_delay, address: 528, feature: room_sensor}
+  extract_cold_alarm_delay: {<<: *diag_delay, address: 529}
+  extract_hot_alarm_delay: {<<: *diag_delay, address: 530}
+  heat_pump_alarm_delay: {<<: *diag_delay, address: 531, feature: heat_pump}
+  electric_heater_overheat_alarm_delay: {<<: *diag_delay, address: 532, feature: heater}
+  return_water_cold_alarm_delay: {<<: *diag_delay, address: 533, feature: water_heater}
+  hrc_wheel_alarm_delay: {<<: *diag_delay, address: 534}
+  cooling_alarm_delay: {<<: *diag_delay, address: 535, feature: cooler}
+  emergency_stop_alarm_delay: {<<: *diag_delay, address: 536}
+  external_alarm_delay: {<<: *diag_delay, address: 537}
+  supply_fan_pressure_alarm_delay:
+    <<: *installer_setting
+    address: 544
+    unit: "s"
+    device_class: duration
+    min: 0
+    max: 3600
+    feature: external_sensors
+  extract_fan_pressure_alarm_delay:
+    <<: *installer_setting
+    address: 545
+    unit: "s"
+    device_class: duration
+    min: 0
+    max: 3600
+    feature: external_sensors
+
+  # --- Service reminder, service partner limits & RTC write (hreg 538..774) ---
+  service_reminder_days:
+    address: 538
+    read_only: true
+    kind: service_remaining
+    unit: "d"
+    device_class: duration
+    state_class: measurement
+    slow: true
+    enabled: true
+  service_reminder_interval:
+    address: 538
+    unit: "d"
+    device_class: duration
+    min: 0
+    max: 730
+    category: config
+    slow: true
+  service_reminder_elapsed:
+    address: 710
+    read_only: true
+    nan: 65535
+    unit: "d"
+    device_class: duration
+    state_class: measurement
+    category: diagnostic
+    slow: true
+  filter_replaced:
+    address: 710
+    platform: button
+    kind: filter_replaced
+    occasional: true
+    enabled: true
+
+  # Service partner alarm temperature limits (from service partner PDF).
+  hrc_supply_cold_alarm_limit: {<<: *alarm_limit_temp, address: 551}
+  supply_cold_alarm_limit: {<<: *alarm_limit_temp, address: 552}
+  supply_hot_alarm_limit: {<<: *installer_temp, address: 553, min: 20, max: 80}
+  room_hot_alarm_limit:
+    <<: *installer_temp
+    address: 554
+    min: 20
+    max: 80
+    feature: room_sensor
+  extract_cold_alarm_limit: {<<: *alarm_limit_temp, address: 555, min: -10}
+  extract_hot_alarm_limit: {<<: *installer_temp, address: 556, min: 20, max: 80}
+  return_water_cold_alarm_limit:
+    <<: *installer_temp
+    address: 559
+    min: 0
+    max: 30
+    feature: water_heater
+  supply_filter_alarm_limit:
+    <<: *installer_setting
+    address: 566
+    nan: 0
+    unit: "Pa"
+    device_class: pressure
+    min: 1
+    max: 500
+    feature: filter_pressure
+  extract_filter_alarm_limit:
+    <<: *installer_setting
+    address: 567
+    nan: 0
+    unit: "Pa"
+    device_class: pressure
+    min: 1
+    max: 500
+    feature: filter_pressure
+  service_reminder_threshold:
+    <<: *installer_setting
+    address: 568
+    unit: "%"
+    min: 0
+    max: 100
+  humidity_boost_max_supply_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 574
+  humidity_boost_max_extract_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 575
+  co2_boost_max_supply_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 576
+  co2_boost_max_extract_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 577
+
+  alarm_b_relay_start_hour:
+    <<: *installer_setting
+    address: 578
+    nan: 65535
+    unit: "h"
+    min: 0
+    max: 23
+  alarm_b_relay_stop_hour:
+    <<: *installer_setting
+    address: 579
+    nan: 65535
+    unit: "h"
+    min: 0
+    max: 23
+  alarm_b_relay_weekdays:
+    <<: *installer_setting
+    address: 580
+    min: 0
+    max: 127
+  alarm_count:
+    address: 581
+    read_only: true
+    state_class: measurement
+    category: diagnostic
+  set_clock:
+    address: 582
+    platform: button
+    kind: clock_set
+    volatile: true
+    category: config
+  temperature_boost_max_supply_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 588
+    controller: eair
+  temperature_boost_max_extract_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 589
+    controller: eair
+
+  # Service partner hardware type registers (from service partner PDF).
+  preheater_type:
+    <<: *installer_setting
+    address: 590
+    feature: preheater
+    options:
+      0: none
+      1: electric
+      2: chg
+      3: gwc
+  electric_preheater_target_temperature:
+    <<: *installer_temp
+    address: 591
+    min: -25
+    max: 20
+    feature: preheater
+  chg_preheating_outdoor_limit:
+    <<: *installer_temp
+    address: 592
+    min: 0
+    max: 10
+    feature: preheater
+  chg_preheating_hysteresis:
+    <<: *installer_temp_delta
+    address: 593
+    min: 1
+    max: 5
+    feature: preheater
+  silent_mode_outdoor_limit:
+    <<: *installer_temp
+    address: 601
+    min: -20
+    max: 20
+    step: 1
+    controller: eair
+  silent_mode_humidity_limit:
+    <<: *installer_setting
+    address: 602
+    unit: "%"
+    device_class: humidity
+    min: 0
+    max: 100
+    controller: eair
+  silent_mode_max_activations:
+    <<: *installer_setting
+    address: 603
+    min: 0
+    max: 10
+    controller: eair
+  overpressure_max_activations:
+    <<: *installer_setting
+    address: 604
+    min: 0
+    max: 10
+  hp_max_compressor_control_signal:
+    <<: *installer_setting
+    address: 608
+    scale: 0.1
+    unit: "V"
+    device_class: voltage
+    min: 0
+    max: 10
+    step: 0.1
+    feature: heat_pump
+  supply_filter_pressure_sensor_range:
+    <<: *filter_pressure_range
+    address: 620
+  extract_filter_pressure_sensor_range:
+    <<: *filter_pressure_range
+    address: 624
+  filter_guard_function:
+    <<: *installer_setting
+    address: 625
+    feature: filter_pressure
+    options:
+      0: both_filters
+      1: supply_filter
+      2: extract_filter
+  gwc_precooling_outdoor_limit:
+    <<: *installer_temp
+    address: 629
+    min: 15
+    max: 35
+    feature: preheater
+  gwc_precooling_hysteresis:
+    <<: *installer_temp_delta
+    address: 630
+    min: 1
+    max: 5
+    feature: preheater
+  constant_pressure_alarm_limit:
+    <<: *installer_setting
+    address: 632
+    unit: "Pa"
+    device_class: pressure
+    min: 0
+    max: 500
+    feature: external_sensors
+  active_supply_duct_pressure_setpoint:
+    address: 637
+    read_only: true
+    unit: "Pa"
+    device_class: pressure
+    state_class: measurement
+    feature: external_sensors
+    category: diagnostic
+  active_extract_duct_pressure_setpoint:
+    address: 638
+    read_only: true
+    unit: "Pa"
+    device_class: pressure
+    state_class: measurement
+    feature: external_sensors
+    category: diagnostic
+  modbus_address:
+    address: 640
+    read_only: true
+    category: diagnostic
+    slow: true
+  overtime_duration:
+    <<: *installer_duration_min
+    address: 641
+    min: 1
+    max: 500
+    controller: eair
+  constant_pressure_p_band:
+    <<: *installer_setting
+    address: 645
+    min: 0
+    max: 1000
+    feature: external_sensors
+  constant_pressure_i_time:
+    <<: *installer_setting
+    address: 646
+    unit: "s"
+    device_class: duration
+    min: 0
+    max: 3600
+    feature: external_sensors
+  constant_pressure_dead_zone:
+    <<: *installer_setting
+    address: 648
+    unit: "Pa"
+    device_class: pressure
+    min: 0
+    max: 500
+    feature: external_sensors
+  ip_address: {<<: *diag_ipv4, address: 654}
+  gateway_address: {<<: *diag_ipv4, address: 656}
+  netmask: {<<: *diag_ipv4, address: 658}
+  dns_address: {<<: *diag_ipv4, address: 660}
+  cloud_status:
+    address: 664
+    read_only: true
+    controller: eair
+    category: diagnostic
+    slow: true
+    options:
+      2: connection_timeout
+      3: needs_pairing
+      4: connected
+      5: disconnected
+  cloud_enabled:
+    address: 666
+    read_only: true
+    controller: eair
+    category: diagnostic
+    slow: true
+    options:
+      0: disabled
+      1: enabled
+  dhcp_mode:
+    address: 667
+    read_only: true
+    controller: eair
+    category: diagnostic
+    slow: true
+    options:
+      0: enabled
+      1: disabled
+  cloud_pin:
+    address: 669
+    read_only: true
+    kind: ascii
+    length: 4
+    controller: eair
+    category: diagnostic
+    slow: true
+  cloud_port:
+    address: 673
+    read_only: true
+    controller: eair
+    category: diagnostic
+    slow: true
+  overpressure_supply_duct_pressure_setpoint: {<<: *installer_duct_pressure, address: 680}
+  overpressure_extract_duct_pressure_setpoint: {<<: *installer_duct_pressure, address: 681}
+  cooker_hood_supply_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 682
+    feature: [cooker_hood, external_sensors]
+  cooker_hood_extract_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 683
+    feature: [cooker_hood, external_sensors]
+  vacuum_cleaner_supply_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 684
+    feature: [vacuum_cleaner, external_sensors]
+  vacuum_cleaner_extract_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 685
+    feature: [vacuum_cleaner, external_sensors]
+  cooker_hood_vacuum_supply_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 686
+    feature: [cooker_hood, vacuum_cleaner, external_sensors]
+  cooker_hood_vacuum_extract_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 687
+    feature: [cooker_hood, vacuum_cleaner, external_sensors]
+  cooker_hood_vacuum_overpressure_supply_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 688
+    feature: [cooker_hood, vacuum_cleaner, external_sensors]
+  cooker_hood_vacuum_overpressure_extract_duct_pressure_setpoint:
+    <<: *installer_duct_pressure
+    address: 689
+    feature: [cooker_hood, vacuum_cleaner, external_sensors]
+  manual_boost_supply_duct_pressure_setpoint: {<<: *installer_duct_pressure, address: 690}
+  manual_boost_extract_duct_pressure_setpoint: {<<: *installer_duct_pressure, address: 691}
+  away_supply_duct_pressure_setpoint: {<<: *installer_duct_pressure, address: 692}
+  away_extract_duct_pressure_setpoint: {<<: *installer_duct_pressure, address: 693}
+  heating_cooling_limitation_heating_limit:
+    <<: *installer_temp
+    address: 694
+    min: 0
+    max: 40
+    step: 1
+  heating_cooling_limitation_cooling_limit:
+    <<: *installer_temp
+    address: 695
+    min: 0
+    max: 40
+    step: 1
+  extra_heater_type:
+    <<: *installer_setting
+    address: 702
+    controller: eair
+    feature: heater
+    options:
+      0: none
+      1: water
+      3: electric
+  hp_extract_air_temperature:
+    <<: *installer_temp
+    address: 716
+    min: 15
+    max: 30
+    feature: heat_pump
+  modbus_baud_rate:
+    address: 733
+    read_only: true
+    category: diagnostic
+    slow: true
+    options:
+      6: baud_9600
+      7: baud_19200
+      10: baud_115200
+  modbus_parity:
+    address: 734
+    read_only: true
+    category: diagnostic
+    slow: true
+    options:
+      1: none
+      2: even
+  silent_mode_duration:
+    <<: *installer_duration_min
+    address: 735
+    min: 10
+    max: 120
+    controller: eair
+  board_type_code:
+    address: 737
+    read_only: true
+    kind: ascii
+    length: 1
+    category: diagnostic
+    slow: true
+
+  # --- Fan 0-10 V linearization curves (hreg 755..772, 20%..100% in 10% steps, observed) ---
+  supply_fan_voltage_20: {<<: *fan_cal_volt, address: 755, name: supply_fan_calibration_voltage, placeholders: {speed: "20"}}
+  supply_fan_voltage_30: {<<: *fan_cal_volt, address: 756, name: supply_fan_calibration_voltage, placeholders: {speed: "30"}}
+  supply_fan_voltage_40: {<<: *fan_cal_volt, address: 757, name: supply_fan_calibration_voltage, placeholders: {speed: "40"}}
+  supply_fan_voltage_50: {<<: *fan_cal_volt, address: 758, name: supply_fan_calibration_voltage, placeholders: {speed: "50"}}
+  supply_fan_voltage_60: {<<: *fan_cal_volt, address: 759, name: supply_fan_calibration_voltage, placeholders: {speed: "60"}}
+  supply_fan_voltage_70: {<<: *fan_cal_volt, address: 760, name: supply_fan_calibration_voltage, placeholders: {speed: "70"}}
+  supply_fan_voltage_80: {<<: *fan_cal_volt, address: 761, name: supply_fan_calibration_voltage, placeholders: {speed: "80"}}
+  supply_fan_voltage_90: {<<: *fan_cal_volt, address: 762, name: supply_fan_calibration_voltage, placeholders: {speed: "90"}}
+  supply_fan_voltage_100: {<<: *fan_cal_volt, address: 763, name: supply_fan_calibration_voltage, placeholders: {speed: "100"}}
+  extract_fan_voltage_20: {<<: *fan_cal_volt, address: 764, name: extract_fan_calibration_voltage, placeholders: {speed: "20"}}
+  extract_fan_voltage_30: {<<: *fan_cal_volt, address: 765, name: extract_fan_calibration_voltage, placeholders: {speed: "30"}}
+  extract_fan_voltage_40: {<<: *fan_cal_volt, address: 766, name: extract_fan_calibration_voltage, placeholders: {speed: "40"}}
+  extract_fan_voltage_50: {<<: *fan_cal_volt, address: 767, name: extract_fan_calibration_voltage, placeholders: {speed: "50"}}
+  extract_fan_voltage_60: {<<: *fan_cal_volt, address: 768, name: extract_fan_calibration_voltage, placeholders: {speed: "60"}}
+  extract_fan_voltage_70: {<<: *fan_cal_volt, address: 769, name: extract_fan_calibration_voltage, placeholders: {speed: "70"}}
+  extract_fan_voltage_80: {<<: *fan_cal_volt, address: 770, name: extract_fan_calibration_voltage, placeholders: {speed: "80"}}
+  extract_fan_voltage_90: {<<: *fan_cal_volt, address: 771, name: extract_fan_calibration_voltage, placeholders: {speed: "90"}}
+  extract_fan_voltage_100: {<<: *fan_cal_volt, address: 772, name: extract_fan_calibration_voltage, placeholders: {speed: "100"}}
+  circulation_fan_speed:
+    <<: *percentage
+    address: 774
+    nan: 65535
+    feature: circulation_fan
+    enabled: true
+
+  # --- Board I/O diagnostics (hreg 780..798, MD SW >= 1.18) ---
+  analog_output_1_voltage:
+    <<: *voltage
+    address: 780
+    nan: 65535
+    name: analog_output_voltage
+    placeholders: {number: "1"}
+    feature: board_io
+  analog_output_2_voltage:
+    <<: *voltage
+    address: 781
+    nan: 65535
+    name: analog_output_voltage
+    placeholders: {number: "2"}
+    feature: board_io
+  analog_output_3_voltage:
+    <<: *voltage
+    address: 782
+    nan: 65535
+    name: analog_output_voltage
+    placeholders: {number: "3"}
+    feature: board_io
+  analog_output_4_voltage:
+    <<: *voltage
+    address: 783
+    nan: 65535
+    name: analog_output_voltage
+    placeholders: {number: "4"}
+    feature: board_io
+  analog_output_5_voltage:
+    <<: *voltage
+    address: 784
+    nan: 65535
+    name: analog_output_voltage
+    placeholders: {number: "5"}
+    feature: board_io
+  analog_output_6_voltage:
+    <<: *voltage
+    address: 785
+    nan: 65535
+    name: analog_output_voltage
+    placeholders: {number: "6"}
+    feature: board_io
+  analog_output_7_voltage:
+    <<: *voltage
+    address: 786
+    nan: 65535
+    name: analog_output_voltage
+    placeholders: {number: "7"}
+    feature: board_io
+  analog_output_8_voltage:
+    <<: *voltage
+    address: 787
+    nan: 65535
+    name: analog_output_voltage
+    placeholders: {number: "8"}
+    feature: board_io
+  di9_pulse_count:
+    address: 788
+    read_only: true
+    nan: 65535
+    state_class: total_increasing
+    feature: board_io
+    category: diagnostic
+
+  digital_input_1: {<<: *di_bit, bit: 0, name: digital_input, placeholders: {number: "1"}}
+  digital_input_2: {<<: *di_bit, bit: 1, name: digital_input, placeholders: {number: "2"}}
+  digital_input_3: {<<: *di_bit, bit: 2, name: digital_input, placeholders: {number: "3"}}
+  digital_input_4: {<<: *di_bit, bit: 3, name: digital_input, placeholders: {number: "4"}}
+  digital_input_5: {<<: *di_bit, bit: 4, name: digital_input, placeholders: {number: "5"}}
+  digital_input_6: {<<: *di_bit, bit: 5, name: digital_input, placeholders: {number: "6"}}
+  digital_input_7: {<<: *di_bit, bit: 6, name: digital_input, placeholders: {number: "7"}}
+  digital_input_8: {<<: *di_bit, bit: 7, name: digital_input, placeholders: {number: "8"}}
+  digital_input_9: {<<: *di_bit, bit: 8, name: digital_input, placeholders: {number: "9"}}
+  digital_input_10: {<<: *di_bit, bit: 9, name: digital_input, placeholders: {number: "10"}}
+  digital_input_11: {<<: *di_bit, bit: 10, name: digital_input, placeholders: {number: "11"}}
+  digital_input_12: {<<: *di_bit, bit: 11, name: digital_input, placeholders: {number: "12"}}
+  x9_gpio_1: {<<: *di_bit, bit: 12, name: x9_gpio, placeholders: {number: "1"}}
+  x9_gpio_2: {<<: *di_bit, bit: 13, name: x9_gpio, placeholders: {number: "2"}}
+  x9_gpio_3: {<<: *di_bit, bit: 14, name: x9_gpio, placeholders: {number: "3"}}
+
+  analog_input_9_voltage:
+    <<: *voltage
+    address: 790
+    name: analog_input_voltage
+    placeholders: {number: "9"}
+    feature: board_io
+  analog_input_10_voltage:
+    <<: *voltage
+    address: 791
+    name: analog_input_voltage
+    placeholders: {number: "10"}
+    feature: board_io
+  analog_input_11_voltage:
+    <<: *voltage
+    address: 792
+    name: analog_input_voltage
+    placeholders: {number: "11"}
+    feature: board_io
+  analog_input_12_voltage:
+    <<: *voltage
+    address: 793
+    name: analog_input_voltage
+    placeholders: {number: "12"}
+    feature: board_io
+  analog_input_13_voltage:
+    <<: *voltage
+    address: 794
+    name: analog_input_voltage
+    placeholders: {number: "13"}
+    feature: board_io
+  analog_input_14_voltage:
+    <<: *voltage
+    address: 795
+    name: analog_input_voltage
+    placeholders: {number: "14"}
+    feature: board_io
+  analog_input_15_voltage:
+    <<: *voltage
+    address: 796
+    name: analog_input_voltage
+    placeholders: {number: "15"}
+    feature: board_io
+  analog_input_16_voltage:
+    <<: *voltage
+    address: 797
+    name: analog_input_voltage
+    placeholders: {number: "16"}
+    feature: board_io
+
+  digital_output_1: {<<: *do_bit, bit: 0, name: digital_output, placeholders: {number: "1"}}
+  digital_output_2: {<<: *do_bit, bit: 1, name: digital_output, placeholders: {number: "2"}}
+  digital_output_3: {<<: *do_bit, bit: 2, name: digital_output, placeholders: {number: "3"}}
+  digital_output_4: {<<: *do_bit, bit: 3, name: digital_output, placeholders: {number: "4"}}
+  digital_output_5: {<<: *do_bit, bit: 4, name: digital_output, placeholders: {number: "5"}}
+  digital_output_6: {<<: *do_bit, bit: 5, name: digital_output, placeholders: {number: "6"}}
+  digital_output_7: {<<: *do_bit, bit: 6, name: digital_output, placeholders: {number: "7"}}
+  digital_output_8: {<<: *do_bit, bit: 7, name: digital_output, placeholders: {number: "8"}}
+
+  # --- Coils (coil 0..73) ---
+  stop: {space: coil, address: 0, platform: none}
+  away: {space: coil, address: 1, platform: none}
+  away_long: {space: coil, address: 2, platform: none, controller: eair}
+  # Coil 3 is marked reserved in the public clean list, confirmed as overpressure
+  # (fireplace mode) in Enervent's KNX/Modbus documentation and eAir/eWind units.
+  overpressure: {space: coil, address: 3, platform: none, volatile: true}
+  cooker_hood_input:
+    <<: *coil_status
+    address: 4
+    device_class: running
+    feature: cooker_hood
+    category: diagnostic
+  vacuum_cleaner_input:
+    <<: *coil_status
+    address: 5
+    device_class: running
+    feature: vacuum_cleaner
+    category: diagnostic
+  max_heating: {space: coil, address: 6, platform: none, feature: heater, controller: eair}
+  max_cooling: {space: coil, address: 7, platform: none, feature: cooler, controller: eair}
+  co2_boost_enabled: {<<: *coil_switch, address: 8, feature: external_sensors}
+  humidity_boost_enabled: {<<: *coil_switch, address: 9}
+  manual_boost: {space: coil, address: 10, platform: none, volatile: true}
+  temperature_boost_enabled: {<<: *coil_switch, address: 11, controller: eair}
+  summer_night_cooling: {<<: *coil_switch, address: 12, controller: eair}
+  summer_night_cooling_block_cooling:
+    <<: *installer_coil_switch
+    address: 15
+    controller: eair
+  away_heating_enabled: {<<: *installer_coil_switch, address: 18, feature: heater}
+  away_cooling_enabled: {<<: *installer_coil_switch, address: 19, feature: cooler}
+  constant_duct_pressure_control:
+    <<: *installer_coil_switch
+    address: 23
+    feature: external_sensors
+  hrc_humidity_removal_boost: {<<: *installer_coil_switch, address: 24}
+  filter_guard_enabled:
+    <<: *installer_coil_switch
+    address: 28
+    feature: filter_pressure
+  hp_after_heating_only_during_defrost:
+    <<: *installer_coil_switch
+    address: 29
+    feature: heat_pump
+  heat_recovery_active:
+    <<: *coil_status
+    address: 30
+    device_class: running
+    enabled: true
+  after_heater_active:
+    <<: *coil_status
+    address: 32
+    device_class: running
+    feature: heater
+    enabled: true
+  extra_heater_enabled: {<<: *installer_coil_switch, address: 34, controller: eair, feature: heater}
+  temperature_decrease: {<<: *coil_switch, address: 36, controller: eair}
+  overtime: {<<: *coil_switch, address: 37, controller: eair, volatile: true}
+  eco_mode:
+    space: coil
+    address: 40
+    platform: switch
+    enabled: true
+  alarm_class_a:
+    <<: *coil_status
+    address: 41
+    device_class: problem
+    category: diagnostic
+  alarm_class_b:
+    <<: *coil_status
+    address: 42
+    device_class: problem
+    category: diagnostic
+  clock_program_active:
+    <<: *coil_status
+    address: 43
+    controller: eair
+    device_class: running
+  silent_mode: {<<: *coil_switch, address: 47, controller: eair}
+  heater_cool_off_in_stop: {<<: *installer_coil_switch, address: 48, feature: heater}
+  service_reminder_enabled: {<<: *installer_coil_switch, address: 49}
+  preheater_enabled: {<<: *installer_coil_switch, address: 50, feature: preheater}
+  hp_extract_air_coil_enabled:
+    <<: *installer_coil_switch
+    address: 51
+    feature: heat_pump
+  cooling_enabled: {<<: *coil_switch, address: 52, feature: cooler}
+  heating_enabled: {<<: *coil_switch, address: 54, feature: heater}
+  hrc_defrosting_enabled: {<<: *installer_coil_switch, address: 55}
+  te20_room_sensor_enabled:
+    <<: *installer_coil_switch
+    address: 56
+    feature: room_sensor
+  te21_room_sensor_enabled:
+    <<: *installer_coil_switch
+    address: 57
+    feature: room_sensor
+  chg_coil_enabled: {<<: *installer_coil_switch, address: 58, feature: preheater}
+  arctic_mode_enabled: {<<: *installer_coil_switch, address: 59}
+  heating_cooling_limitation_enabled: {<<: *installer_coil_switch, address: 60}
+  room_sensor_1_enabled:
+    <<: *installer_coil_switch
+    address: 61
+    feature: room_sensor
+  room_sensor_2_enabled:
+    <<: *installer_coil_switch
+    address: 62
+    feature: room_sensor
+  room_sensor_3_enabled:
+    <<: *installer_coil_switch
+    address: 63
+    feature: room_sensor
+  max_heat_cool_mode_enabled:
+    <<: *installer_coil_switch
+    address: 68
+    controller: eair
+  silent_mode_feature_enabled:
+    <<: *installer_coil_switch
+    address: 69
+    controller: eair
+  extract_humidity_sensor_type:
+    <<: *installer_setting
+    space: coil
+    address: 72
+    platform: select
+    options:
+      0: enervent_rht30
+      1: amphenol_telaire_rht30
+  modbus_interface:
+    space: coil
+    address: 73
+    read_only: true
+    platform: sensor
+    controller: eair
+    category: diagnostic
+    slow: true
+    options:
+      0: modbus_rtu
+      1: modbus_tcp
+
+  # --- Derived alarm summary and acknowledge action ---
+  alarms:
+    platform: sensor
+    kind: alarms
+    category: diagnostic
+    enabled: true
+  acknowledge_alarms:
+    platform: button
+    kind: acknowledge_alarms
+    volatile: true
+    category: diagnostic
+    enabled: true
+  clear_alarm_log:
+    platform: button
+    kind: clear_alarm_log
+    category: diagnostic

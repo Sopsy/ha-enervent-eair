@@ -1,0 +1,909 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "after_heater_active": {
+        "default": "mdi:radiator"
+      },
+      "alarm_class_a": {
+        "default": "mdi:alert-octagon"
+      },
+      "alarm_class_b": {
+        "default": "mdi:alert"
+      },
+      "aqua_mode_active": {
+        "default": "mdi:water-sync"
+      },
+      "away_active": {
+        "default": "mdi:home-export-outline"
+      },
+      "clock_program_active": {
+        "default": "mdi:calendar-clock"
+      },
+      "co2_boost_active": {
+        "default": "mdi:molecule-co2"
+      },
+      "cooker_hood_active": {
+        "default": "mdi:stove"
+      },
+      "cooker_hood_input": {
+        "default": "mdi:stove"
+      },
+      "defrosting_active": {
+        "default": "mdi:snowflake-melt"
+      },
+      "digital_input": {
+        "default": "mdi:electric-switch"
+      },
+      "digital_output": {
+        "default": "mdi:electric-switch-closed"
+      },
+      "heat_recovery_active": {
+        "default": "mdi:heat-wave"
+      },
+      "heater_cool_off_active": {
+        "default": "mdi:radiator-disabled"
+      },
+      "hp_compressor_limited": {
+        "default": "mdi:heat-pump-outline"
+      },
+      "hp_defrosting_active": {
+        "default": "mdi:snowflake-melt"
+      },
+      "humidity_boost_active": {
+        "default": "mdi:water-percent"
+      },
+      "manual_boost_active": {
+        "default": "mdi:fan-plus"
+      },
+      "max_cooling_active": {
+        "default": "mdi:snowflake"
+      },
+      "max_heating_active": {
+        "default": "mdi:fire"
+      },
+      "overpressure_active": {
+        "default": "mdi:fireplace"
+      },
+      "preheating_active": {
+        "default": "mdi:radiator"
+      },
+      "stopped_by_alarm": {
+        "default": "mdi:stop-circle"
+      },
+      "stopped_by_request": {
+        "default": "mdi:stop-circle-outline"
+      },
+      "summer_night_cooling_active": {
+        "default": "mdi:weather-night"
+      },
+      "temperature_boost_active": {
+        "default": "mdi:thermometer-chevron-up"
+      },
+      "vacuum_cleaner_active": {
+        "default": "mdi:vacuum"
+      },
+      "vacuum_cleaner_input": {
+        "default": "mdi:vacuum"
+      },
+      "x9_gpio": {
+        "default": "mdi:chip"
+      }
+    },
+    "button": {
+      "acknowledge_alarms": {
+        "default": "mdi:alert-remove"
+      },
+      "clear_alarm_log": {
+        "default": "mdi:delete-sweep-outline"
+      },
+      "filter_replaced": {
+        "default": "mdi:air-filter"
+      },
+      "set_clock": {
+        "default": "mdi:clock-check-outline"
+      }
+    },
+    "climate": {
+      "unit": {
+        "default": "mdi:hvac",
+        "state_attributes": {
+          "preset_mode": {
+            "default": "mdi:account-cog",
+            "state": {
+              "home": "mdi:home",
+              "away": "mdi:home-export-outline",
+              "away_long": "mdi:bag-suitcase",
+              "boost": "mdi:fan-plus",
+              "overpressure": "mdi:fireplace",
+              "silent": "mdi:volume-off",
+              "max_heating": "mdi:fire",
+              "max_cooling": "mdi:snowflake"
+            }
+          }
+        }
+      }
+    },
+    "fan": {
+      "ventilation": {
+        "default": "mdi:fan",
+        "state": {
+          "off": "mdi:fan-off"
+        },
+        "state_attributes": {
+          "preset_mode": {
+            "default": "mdi:account-cog",
+            "state": {
+              "home": "mdi:home",
+              "away": "mdi:home-export-outline",
+              "away_long": "mdi:bag-suitcase",
+              "boost": "mdi:fan-plus",
+              "overpressure": "mdi:fireplace",
+              "silent": "mdi:volume-off"
+            }
+          }
+        }
+      }
+    },
+    "number": {
+      "alarm_b_relay_start_hour": {
+        "default": "mdi:clock-start"
+      },
+      "alarm_b_relay_stop_hour": {
+        "default": "mdi:clock-end"
+      },
+      "alarm_b_relay_weekdays": {
+        "default": "mdi:calendar-week"
+      },
+      "analog_input_result_high": {
+        "default": "mdi:tune-vertical"
+      },
+      "analog_input_result_low": {
+        "default": "mdi:tune-vertical"
+      },
+      "analog_input_voltage_high": {
+        "default": "mdi:sine-wave"
+      },
+      "analog_input_voltage_low": {
+        "default": "mdi:sine-wave"
+      },
+      "annual_program_start_day": {
+        "default": "mdi:calendar-start"
+      },
+      "annual_program_start_month": {
+        "default": "mdi:calendar-month"
+      },
+      "annual_program_stop_day": {
+        "default": "mdi:calendar-end"
+      },
+      "annual_program_stop_month": {
+        "default": "mdi:calendar-month"
+      },
+      "away_extract_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "away_extract_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "away_supply_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "away_supply_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "away_temperature_drop": {
+        "default": "mdi:thermometer-minus"
+      },
+      "chg_preheating_hysteresis": {
+        "default": "mdi:thermometer-lines"
+      },
+      "chg_preheating_outdoor_limit": {
+        "default": "mdi:thermometer-low"
+      },
+      "co2_boost_max_extract_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "co2_boost_max_extract_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "co2_boost_max_supply_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "co2_boost_max_supply_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "co2_boost_threshold": {
+        "default": "mdi:molecule-co2"
+      },
+      "constant_pressure_alarm_limit": {
+        "default": "mdi:gauge"
+      },
+      "constant_pressure_dead_zone": {
+        "default": "mdi:gauge"
+      },
+      "constant_pressure_i_time": {
+        "default": "mdi:timer-outline"
+      },
+      "constant_pressure_p_band": {
+        "default": "mdi:tune-vertical"
+      },
+      "cooker_hood_extract_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "cooker_hood_extract_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "cooker_hood_supply_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "cooker_hood_supply_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "cooker_hood_vacuum_extract_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "cooker_hood_vacuum_extract_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "cooker_hood_vacuum_overpressure_extract_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "cooker_hood_vacuum_overpressure_extract_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "cooker_hood_vacuum_overpressure_supply_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "cooker_hood_vacuum_overpressure_supply_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "cooker_hood_vacuum_supply_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "cooker_hood_vacuum_supply_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "cooling_outdoor_limit": {
+        "default": "mdi:snowflake-thermometer"
+      },
+      "electric_preheater_target_temperature": {
+        "default": "mdi:thermometer-low"
+      },
+      "extract_cold_alarm_limit": {
+        "default": "mdi:thermometer-low"
+      },
+      "extract_fan_pressure_alarm_delay": {
+        "default": "mdi:timer-outline"
+      },
+      "extract_filter_alarm_limit": {
+        "default": "mdi:air-filter"
+      },
+      "extract_hot_alarm_limit": {
+        "default": "mdi:thermometer-high"
+      },
+      "filter_test_days": {
+        "default": "mdi:calendar-week"
+      },
+      "filter_test_extract_fan_speed": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "filter_test_hour": {
+        "default": "mdi:clock-outline"
+      },
+      "filter_test_supply_fan_speed": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "gwc_precooling_hysteresis": {
+        "default": "mdi:thermometer-lines"
+      },
+      "gwc_precooling_outdoor_limit": {
+        "default": "mdi:snowflake-thermometer"
+      },
+      "heating_cooling_limitation_cooling_limit": {
+        "default": "mdi:snowflake-thermometer"
+      },
+      "heating_cooling_limitation_heating_limit": {
+        "default": "mdi:thermometer-low"
+      },
+      "heating_outdoor_limit": {
+        "default": "mdi:thermometer-low"
+      },
+      "home_extract_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "home_extract_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "home_supply_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "home_supply_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "hp_extract_air_temperature": {
+        "default": "mdi:thermometer"
+      },
+      "hp_max_compressor_control_signal": {
+        "default": "mdi:sine-wave"
+      },
+      "hp_min_extract_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "hp_min_extract_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "hp_min_supply_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "hp_min_supply_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "hrc_supply_cold_alarm_limit": {
+        "default": "mdi:thermometer-low"
+      },
+      "humidity_boost_max_extract_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "humidity_boost_max_extract_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "humidity_boost_max_supply_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "humidity_boost_max_supply_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "humidity_boost_summer_offset": {
+        "default": "mdi:water-plus"
+      },
+      "humidity_boost_winter_threshold": {
+        "default": "mdi:water-percent"
+      },
+      "manual_boost_duration": {
+        "default": "mdi:timer-outline"
+      },
+      "manual_boost_extract_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "manual_boost_extract_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "manual_boost_supply_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "manual_boost_supply_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "overpressure_duration": {
+        "default": "mdi:timer-outline"
+      },
+      "overpressure_extract_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "overpressure_extract_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "overpressure_max_activations": {
+        "default": "mdi:counter"
+      },
+      "overpressure_supply_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "overpressure_supply_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "overtime_duration": {
+        "default": "mdi:timer-outline"
+      },
+      "return_water_cold_alarm_limit": {
+        "default": "mdi:thermometer-low"
+      },
+      "room_hot_alarm_limit": {
+        "default": "mdi:thermometer-high"
+      },
+      "service_reminder_interval": {
+        "default": "mdi:calendar-sync"
+      },
+      "service_reminder_threshold": {
+        "default": "mdi:percent"
+      },
+      "silent_mode_duration": {
+        "default": "mdi:timer-outline"
+      },
+      "silent_mode_humidity_limit": {
+        "default": "mdi:water-percent"
+      },
+      "silent_mode_max_activations": {
+        "default": "mdi:counter"
+      },
+      "silent_mode_outdoor_limit": {
+        "default": "mdi:thermometer-low"
+      },
+      "summer_night_cooling_extract_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "summer_night_cooling_extract_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "summer_night_cooling_outdoor_limit": {
+        "default": "mdi:thermometer-low"
+      },
+      "summer_night_cooling_start_hour": {
+        "default": "mdi:clock-start"
+      },
+      "summer_night_cooling_start_temperature": {
+        "default": "mdi:thermometer-high"
+      },
+      "summer_night_cooling_stop_hour": {
+        "default": "mdi:clock-end"
+      },
+      "summer_night_cooling_stop_temperature": {
+        "default": "mdi:thermometer-low"
+      },
+      "summer_night_cooling_supply_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "summer_night_cooling_supply_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "summer_night_cooling_temp_diff": {
+        "default": "mdi:thermometer-lines"
+      },
+      "summer_night_cooling_weekdays": {
+        "default": "mdi:calendar-week"
+      },
+      "summer_winter_threshold": {
+        "default": "mdi:sun-snowflake-variant"
+      },
+      "supply_air_max_limit": {
+        "default": "mdi:thermometer-chevron-up"
+      },
+      "supply_air_min_limit": {
+        "default": "mdi:thermometer-chevron-down"
+      },
+      "supply_cold_alarm_limit": {
+        "default": "mdi:thermometer-low"
+      },
+      "supply_fan_pressure_alarm_delay": {
+        "default": "mdi:timer-outline"
+      },
+      "supply_filter_alarm_limit": {
+        "default": "mdi:air-filter"
+      },
+      "supply_hot_alarm_limit": {
+        "default": "mdi:thermometer-high"
+      },
+      "temperature_boost_max_extract_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "temperature_boost_max_extract_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "temperature_boost_max_supply_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "temperature_boost_max_supply_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "temperature_decrease_value": {
+        "default": "mdi:thermometer-minus"
+      },
+      "vacuum_cleaner_extract_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "vacuum_cleaner_extract_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "vacuum_cleaner_supply_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "vacuum_cleaner_supply_fan_speed_setpoint": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "week_program_days": {
+        "default": "mdi:calendar-week"
+      },
+      "winter_boost_outdoor_limit": {
+        "default": "mdi:thermometer-low"
+      }
+    },
+    "select": {
+      "analog_input_sensor_type": {
+        "default": "mdi:cog-outline"
+      },
+      "annual_program_function": {
+        "default": "mdi:calendar-clock"
+      },
+      "digital_input_function": {
+        "default": "mdi:electric-switch"
+      },
+      "extra_heater_type": {
+        "default": "mdi:radiator"
+      },
+      "extract_filter_pressure_sensor_range": {
+        "default": "mdi:gauge"
+      },
+      "extract_humidity_sensor_type": {
+        "default": "mdi:water-percent"
+      },
+      "filter_guard_function": {
+        "default": "mdi:air-filter"
+      },
+      "preheater_type": {
+        "default": "mdi:radiator"
+      },
+      "supply_filter_pressure_sensor_range": {
+        "default": "mdi:gauge"
+      },
+      "temperature_boost_sensor": {
+        "default": "mdi:thermometer"
+      },
+      "temperature_control_mode": {
+        "default": "mdi:thermostat"
+      },
+      "use_mode": {
+        "default": "mdi:home-city-outline"
+      },
+      "week_program_function": {
+        "default": "mdi:calendar-clock"
+      }
+    },
+    "sensor": {
+      "absolute_humidity_control_output": {
+        "default": "mdi:water-sync"
+      },
+      "active_extended_programs": {
+        "default": "mdi:calendar-clock"
+      },
+      "active_extract_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "active_panel_bus_units": {
+        "default": "mdi:devices"
+      },
+      "active_supply_duct_pressure_setpoint": {
+        "default": "mdi:gauge"
+      },
+      "active_week_programs": {
+        "default": "mdi:calendar-clock"
+      },
+      "alarm_count": {
+        "default": "mdi:counter"
+      },
+      "alarm_log": {
+        "default": "mdi:history"
+      },
+      "alarms": {
+        "default": "mdi:alert",
+        "state": {
+          "none": "mdi:check-circle-outline"
+        }
+      },
+      "analog_input_value": {
+        "default": "mdi:gauge"
+      },
+      "analog_input_voltage": {
+        "default": "mdi:sine-wave"
+      },
+      "analog_output_voltage": {
+        "default": "mdi:sine-wave"
+      },
+      "board_type_code": {
+        "default": "mdi:chip"
+      },
+      "cascade_setpoint": {
+        "default": "mdi:thermometer-lines"
+      },
+      "circulation_fan_speed": {
+        "default": "mdi:fan"
+      },
+      "clock_offset": {
+        "default": "mdi:clock-fast"
+      },
+      "cloud_enabled": {
+        "default": "mdi:cloud-outline"
+      },
+      "cloud_pin": {
+        "default": "mdi:key-variant"
+      },
+      "cloud_port": {
+        "default": "mdi:lan-connect"
+      },
+      "cloud_status": {
+        "default": "mdi:cloud-check-outline",
+        "state": {
+          "connection_timeout": "mdi:cloud-alert-outline",
+          "needs_pairing": "mdi:cloud-question-outline",
+          "disconnected": "mdi:cloud-off-outline"
+        }
+      },
+      "cooling_alarm_delay": {
+        "default": "mdi:timer-outline"
+      },
+      "dhcp_mode": {
+        "default": "mdi:ip-network"
+      },
+      "di9_pulse_count": {
+        "default": "mdi:counter"
+      },
+      "display_setpoint": {
+        "default": "mdi:thermometer-check"
+      },
+      "dns_address": {
+        "default": "mdi:dns"
+      },
+      "electric_heater_overheat_alarm_delay": {
+        "default": "mdi:timer-outline"
+      },
+      "emergency_stop_alarm_delay": {
+        "default": "mdi:timer-outline"
+      },
+      "exhaust_air_temperature": {
+        "default": "mdi:thermometer-chevron-down"
+      },
+      "external_alarm_delay": {
+        "default": "mdi:timer-outline"
+      },
+      "extract_air_before_hrc_temperature": {
+        "default": "mdi:thermometer-chevron-up"
+      },
+      "extract_air_humidity": {
+        "default": "mdi:water-percent"
+      },
+      "extract_air_humidity_48h_average": {
+        "default": "mdi:water-percent"
+      },
+      "extract_air_temperature": {
+        "default": "mdi:thermometer-chevron-up"
+      },
+      "extract_cold_alarm_delay": {
+        "default": "mdi:timer-outline"
+      },
+      "extract_fan_calibration_voltage": {
+        "default": "mdi:sine-wave"
+      },
+      "extract_fan_speed": {
+        "default": "mdi:fan-chevron-up"
+      },
+      "extract_filter_pressure": {
+        "default": "mdi:gauge"
+      },
+      "extract_hot_alarm_delay": {
+        "default": "mdi:timer-outline"
+      },
+      "fresh_air_temperature": {
+        "default": "mdi:home-thermometer-outline"
+      },
+      "gateway_address": {
+        "default": "mdi:router-network"
+      },
+      "heat_pump_alarm_delay": {
+        "default": "mdi:timer-outline"
+      },
+      "heat_recovery_efficiency_extract": {
+        "default": "mdi:recycle"
+      },
+      "heat_recovery_efficiency_supply": {
+        "default": "mdi:recycle"
+      },
+      "hp_supply_air_temperature": {
+        "default": "mdi:heat-pump"
+      },
+      "hrc_supply_cold_alarm_delay": {
+        "default": "mdi:timer-outline"
+      },
+      "hrc_wheel_alarm_delay": {
+        "default": "mdi:timer-outline"
+      },
+      "ip_address": {
+        "default": "mdi:ip-network"
+      },
+      "modbus_address": {
+        "default": "mdi:identifier"
+      },
+      "modbus_baud_rate": {
+        "default": "mdi:speedometer"
+      },
+      "modbus_interface": {
+        "default": "mdi:lan"
+      },
+      "modbus_parity": {
+        "default": "mdi:check-decagram-outline"
+      },
+      "netmask": {
+        "default": "mdi:ip-network-outline"
+      },
+      "ntc_x6_temperature": {
+        "default": "mdi:thermometer"
+      },
+      "ntc_x7_temperature": {
+        "default": "mdi:thermometer"
+      },
+      "outdoor_air_24h_average": {
+        "default": "mdi:sun-thermometer"
+      },
+      "panel_1_temperature": {
+        "default": "mdi:home-thermometer"
+      },
+      "panel_2_temperature": {
+        "default": "mdi:home-thermometer"
+      },
+      "return_water_cold_alarm_delay": {
+        "default": "mdi:timer-outline"
+      },
+      "return_water_temperature": {
+        "default": "mdi:water-thermometer"
+      },
+      "room_hot_alarm_delay": {
+        "default": "mdi:timer-outline"
+      },
+      "room_temperature": {
+        "default": "mdi:home-thermometer"
+      },
+      "service_reminder_days": {
+        "default": "mdi:air-filter"
+      },
+      "service_reminder_elapsed": {
+        "default": "mdi:air-filter"
+      },
+      "supply_air_absolute_humidity": {
+        "default": "mdi:water-opacity"
+      },
+      "supply_air_after_hrc_temperature": {
+        "default": "mdi:thermometer-chevron-down"
+      },
+      "supply_air_temperature": {
+        "default": "mdi:thermometer-chevron-down"
+      },
+      "supply_cold_alarm_delay": {
+        "default": "mdi:timer-outline"
+      },
+      "supply_fan_calibration_voltage": {
+        "default": "mdi:sine-wave"
+      },
+      "supply_fan_speed": {
+        "default": "mdi:fan-chevron-down"
+      },
+      "supply_filter_pressure": {
+        "default": "mdi:gauge"
+      },
+      "supply_hot_alarm_delay": {
+        "default": "mdi:timer-outline"
+      },
+      "temperature_control_step": {
+        "default": "mdi:thermostat",
+        "state": {
+          "none": "mdi:minus-circle-outline",
+          "cooling": "mdi:snowflake",
+          "heat_recovery": "mdi:heat-wave",
+          "heating": "mdi:radiator",
+          "startup": "mdi:power",
+          "dehumidification": "mdi:water-minus"
+        }
+      },
+      "temperature_controller_output": {
+        "default": "mdi:gauge"
+      },
+      "upcoming_time_program": {
+        "default": "mdi:calendar-arrow-right"
+      },
+      "uptime": {
+        "default": "mdi:timer-outline"
+      }
+    },
+    "switch": {
+      "arctic_mode_enabled": {
+        "default": "mdi:snowflake-alert"
+      },
+      "away_cooling_enabled": {
+        "default": "mdi:snowflake"
+      },
+      "away_heating_enabled": {
+        "default": "mdi:radiator"
+      },
+      "chg_coil_enabled": {
+        "default": "mdi:earth"
+      },
+      "co2_boost_enabled": {
+        "default": "mdi:molecule-co2"
+      },
+      "constant_duct_pressure_control": {
+        "default": "mdi:gauge"
+      },
+      "cooling_enabled": {
+        "default": "mdi:snowflake"
+      },
+      "eco_mode": {
+        "default": "mdi:leaf"
+      },
+      "extra_heater_enabled": {
+        "default": "mdi:radiator"
+      },
+      "filter_guard_enabled": {
+        "default": "mdi:air-filter"
+      },
+      "heater_cool_off_in_stop": {
+        "default": "mdi:radiator-disabled"
+      },
+      "heating_cooling_limitation_enabled": {
+        "default": "mdi:thermometer-lines"
+      },
+      "heating_enabled": {
+        "default": "mdi:radiator"
+      },
+      "hp_after_heating_only_during_defrost": {
+        "default": "mdi:snowflake-melt"
+      },
+      "hp_extract_air_coil_enabled": {
+        "default": "mdi:heat-pump-outline"
+      },
+      "hrc_defrosting_enabled": {
+        "default": "mdi:snowflake-melt"
+      },
+      "hrc_humidity_removal_boost": {
+        "default": "mdi:water-sync"
+      },
+      "humidity_boost_enabled": {
+        "default": "mdi:water-percent"
+      },
+      "max_heat_cool_mode_enabled": {
+        "default": "mdi:hvac"
+      },
+      "overtime": {
+        "default": "mdi:clock-plus-outline"
+      },
+      "preheater_enabled": {
+        "default": "mdi:radiator"
+      },
+      "room_sensor_1_enabled": {
+        "default": "mdi:thermometer"
+      },
+      "room_sensor_2_enabled": {
+        "default": "mdi:thermometer"
+      },
+      "room_sensor_3_enabled": {
+        "default": "mdi:thermometer"
+      },
+      "service_reminder_enabled": {
+        "default": "mdi:air-filter"
+      },
+      "silent_mode": {
+        "default": "mdi:volume-off"
+      },
+      "silent_mode_feature_enabled": {
+        "default": "mdi:volume-off"
+      },
+      "summer_night_cooling": {
+        "default": "mdi:weather-night"
+      },
+      "summer_night_cooling_block_cooling": {
+        "default": "mdi:snowflake-off"
+      },
+      "te20_room_sensor_enabled": {
+        "default": "mdi:thermometer"
+      },
+      "te21_room_sensor_enabled": {
+        "default": "mdi:thermometer"
+      },
+      "temperature_boost_enabled": {
+        "default": "mdi:thermometer-chevron-up"
+      },
+      "temperature_decrease": {
+        "default": "mdi:thermometer-minus"
+      }
+    },
+    "time": {
+      "annual_program_start": {
+        "default": "mdi:clock-start"
+      },
+      "annual_program_stop": {
+        "default": "mdi:clock-end"
+      },
+      "week_program_start": {
+        "default": "mdi:clock-start"
+      },
+      "week_program_stop": {
+        "default": "mdi:clock-end"
+      }
+    }
+  }
+}

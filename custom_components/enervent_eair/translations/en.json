@@ -1,0 +1,1253 @@
+{
+  "config": {
+    "abort": {
+      "already_configured": "This ventilation unit is already configured.",
+      "entry_removed": "This ventilation unit was removed while reconfiguring.",
+      "unload_failed": "Could not stop the existing connection to test the new settings. Restart Home Assistant and try again."
+    },
+    "error": {
+      "cannot_connect": "The ventilation unit did not answer. Check the address and the connection settings.",
+      "device_in_use": "This Modbus device is already used with different connection settings."
+    },
+    "step": {
+      "user": {
+        "title": "Connect to the ventilation unit",
+        "description": "Choose how Home Assistant reaches the Enervent unit.",
+        "menu_options": {
+          "modbus_tcp": "Modbus TCP (eAir Ethernet or a Modbus gateway)",
+          "modbus_serial": "Modbus RTU (RS-485 adapter)"
+        }
+      },
+      "modbus_tcp": {
+        "title": "Modbus TCP",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "unit_id": "Modbus address"
+        },
+        "data_description": {
+          "host": "IP address or hostname of the eAir unit or RS-485 to Modbus TCP gateway.",
+          "port": "Modbus TCP port, usually 502.",
+          "unit_id": "Modbus address of the MD board (1–100). The default is 1."
+        }
+      },
+      "modbus_serial": {
+        "title": "Modbus RTU",
+        "data": {
+          "device": "Serial port",
+          "baudrate": "Baud rate",
+          "parity": "Parity",
+          "unit_id": "Modbus address"
+        },
+        "data_description": {
+          "device": "The RS-485 adapter wired to connector X26 on the unit's MD motherboard.",
+          "baudrate": "Configurable to 9600, 19200 or 115200 bps. The default is 19200.",
+          "parity": "Configurable to none or even. The default is none.",
+          "unit_id": "Modbus address of the MD board (1–100). The default is 1."
+        }
+      },
+      "unit": {
+        "title": "Ventilation unit",
+        "description": "Describe the unit, so only entities for the installed hardware are added.",
+        "data": {
+          "controller": "Controller",
+          "features": "Installed options"
+        },
+        "data_description": {
+          "controller": "eAir touch controller or eWind LCD controller. eAir adds extra modes (long away, silent, max heating/cooling, summer night cooling, overtime, temperature boost/decrease, weekly & annual schedules), network diagnostics, Modbus interface status and extra-heater settings.",
+          "features": "Options whose sensors or coils the unit reports are already ticked; tick the others you have. Time programs and alarm history add many entities; leave them off unless you need them in Home Assistant."
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure the ventilation unit",
+        "data": {
+          "host": "Host",
+          "port": "Port",
+          "device": "Serial port",
+          "baudrate": "Baud rate",
+          "parity": "Parity",
+          "unit_id": "Modbus address",
+          "controller": "Controller",
+          "features": "Installed options"
+        },
+        "data_description": {
+          "features": "Time programs and alarm history add many entities; leave them off unless you need them in Home Assistant."
+        }
+      }
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Device options",
+        "data": {
+          "installer": "Show installer settings",
+          "allow_writes": "Allow changing settings"
+        },
+        "data_description": {
+          "installer": "Add service-menu settings such as preset fan speeds, boost and night-cooling limits, alarm temperature limits, preheater/extra-heater configuration and analog input scaling. Wrong values can make the unit run poorly.",
+          "allow_writes": "Persistent settings such as temperature setpoints, modes and schedules are stored in non-volatile memory, which has limited write endurance. Temporary impulses (manual boost, overpressure and overtime), setting the clock, acknowledging alarms and confirming a filter change always work while this is off."
+        }
+      }
+    }
+  },
+  "selector": {
+    "controller": {
+      "options": {
+        "eair": "eAir",
+        "ewind": "eWind"
+      }
+    },
+    "features": {
+      "options": {
+        "heater": "After-heater (supply air)",
+        "water_heater": "Water heating coil (TE45)",
+        "preheater": "Fresh air preheater (electric / CHG / GWC)",
+        "cooler": "Cooling coil (CG / CW / DX)",
+        "heat_pump": "Heat pump / MDX (includes cooling)",
+        "dehumidification": "Absolute humidity / dehumidification (RH10)",
+        "room_sensor": "Room temperature sensors (OP panels / TE20 / TE21)",
+        "filter_pressure": "Filter differential pressure sensors",
+        "circulation_fan": "Circulation air fan (Kotilämpö / EMB / Mixbox)",
+        "external_sensors": "External analog inputs (AI1–AI6) & NTC inputs (X6, X7)",
+        "cooker_hood": "Cooker hood input",
+        "vacuum_cleaner": "Central vacuum cleaner input",
+        "board_io": "Board I/O diagnostics (MD SW 1.18+: AO, AI9–16, DI, DO)",
+        "week_schedule": "Week & annual time programs (eAir, 115 entities)",
+        "alarm_history": "Alarm history (20 entities)"
+      }
+    },
+    "parity": {
+      "options": {
+        "none": "None",
+        "even": "Even"
+      }
+    }
+  },
+  "exceptions": {
+    "update_failed": {
+      "message": "Could not read the ventilation unit: {error}"
+    },
+    "write_failed": {
+      "message": "Could not change the setting: {error}"
+    },
+    "writes_disabled": {
+      "message": "Changing settings is turned off. Enable \"Allow changing settings\" in the device options."
+    },
+    "filter_replaced_too_soon": {
+      "message": "The filter was replaced recently ({elapsed} d ago; wait until {guard} d have passed)."
+    },
+    "device_in_use": {
+      "message": "The Modbus device is already in use with different settings: {error}"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "after_heater_active": {
+        "name": "After-heater"
+      },
+      "alarm_class_a": {
+        "name": "Alarm Class A"
+      },
+      "alarm_class_b": {
+        "name": "Alarm Class B"
+      },
+      "aqua_mode_active": {
+        "name": "Aqua mode"
+      },
+      "away_active": {
+        "name": "Away mode"
+      },
+      "clock_program_active": {
+        "name": "Clock program"
+      },
+      "co2_boost_active": {
+        "name": "CO2 boost active"
+      },
+      "cooker_hood_active": {
+        "name": "Cooker hood"
+      },
+      "cooker_hood_input": {
+        "name": "Cooker hood input"
+      },
+      "defrosting_active": {
+        "name": "HRC defrosting active"
+      },
+      "digital_input": {
+        "name": "Digital input {number}"
+      },
+      "digital_output": {
+        "name": "Digital output {number}"
+      },
+      "heat_recovery_active": {
+        "name": "Heat recovery"
+      },
+      "heater_cool_off_active": {
+        "name": "Heater cool-off"
+      },
+      "hp_compressor_limited": {
+        "name": "Heat pump compressor limited"
+      },
+      "hp_defrosting_active": {
+        "name": "Heat pump defrosting"
+      },
+      "humidity_boost_active": {
+        "name": "Humidity boost active"
+      },
+      "manual_boost_active": {
+        "name": "Manual boost"
+      },
+      "max_cooling_active": {
+        "name": "Max cooling"
+      },
+      "max_heating_active": {
+        "name": "Max heating"
+      },
+      "overpressure_active": {
+        "name": "Overpressure"
+      },
+      "preheating_active": {
+        "name": "Preheating"
+      },
+      "stopped_by_alarm": {
+        "name": "Stopped by Class A alarm"
+      },
+      "stopped_by_request": {
+        "name": "Stopped by request"
+      },
+      "summer_night_cooling_active": {
+        "name": "Summer night cooling active"
+      },
+      "temperature_boost_active": {
+        "name": "Temperature boost active"
+      },
+      "vacuum_cleaner_active": {
+        "name": "Central vacuum cleaner"
+      },
+      "vacuum_cleaner_input": {
+        "name": "Central vacuum cleaner input"
+      },
+      "x9_gpio": {
+        "name": "X9 GPIO {number}"
+      }
+    },
+    "button": {
+      "acknowledge_alarms": {
+        "name": "Acknowledge alarms"
+      },
+      "clear_alarm_log": {
+        "name": "Clear alarm log"
+      },
+      "filter_replaced": {
+        "name": "Filter replaced"
+      },
+      "set_clock": {
+        "name": "Set clock"
+      }
+    },
+    "climate": {
+      "unit": {
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "home": "Home",
+              "away": "Away",
+              "away_long": "Long away",
+              "boost": "Boost",
+              "overpressure": "Overpressure",
+              "silent": "Silent",
+              "max_heating": "Max heating",
+              "max_cooling": "Max cooling"
+            }
+          }
+        }
+      }
+    },
+    "fan": {
+      "ventilation": {
+        "name": "Ventilation",
+        "state_attributes": {
+          "preset_mode": {
+            "state": {
+              "home": "Home",
+              "away": "Away",
+              "away_long": "Long away",
+              "boost": "Boost",
+              "overpressure": "Overpressure",
+              "silent": "Silent"
+            }
+          }
+        }
+      }
+    },
+    "number": {
+      "alarm_b_relay_start_hour": {
+        "name": "Alarm Class B relay start hour"
+      },
+      "alarm_b_relay_stop_hour": {
+        "name": "Alarm Class B relay stop hour"
+      },
+      "alarm_b_relay_weekdays": {
+        "name": "Alarm Class B relay weekdays"
+      },
+      "analog_input_result_high": {
+        "name": "Analog input {number} high value"
+      },
+      "analog_input_result_low": {
+        "name": "Analog input {number} low value"
+      },
+      "analog_input_voltage_high": {
+        "name": "Analog input {number} high voltage"
+      },
+      "analog_input_voltage_low": {
+        "name": "Analog input {number} low voltage"
+      },
+      "annual_program_start_day": {
+        "name": "Annual program {slot} start day"
+      },
+      "annual_program_start_month": {
+        "name": "Annual program {slot} start month"
+      },
+      "annual_program_stop_day": {
+        "name": "Annual program {slot} stop day"
+      },
+      "annual_program_stop_month": {
+        "name": "Annual program {slot} stop month"
+      },
+      "away_extract_duct_pressure_setpoint": {
+        "name": "Away extract duct pressure"
+      },
+      "away_extract_fan_speed_setpoint": {
+        "name": "Away extract fan speed"
+      },
+      "away_supply_duct_pressure_setpoint": {
+        "name": "Away supply duct pressure"
+      },
+      "away_supply_fan_speed_setpoint": {
+        "name": "Away supply fan speed"
+      },
+      "away_temperature_drop": {
+        "name": "Away temperature drop"
+      },
+      "chg_preheating_hysteresis": {
+        "name": "Preheater CHG/GWC hysteresis"
+      },
+      "chg_preheating_outdoor_limit": {
+        "name": "Preheater CHG/GWC outdoor limit"
+      },
+      "co2_boost_max_extract_duct_pressure_setpoint": {
+        "name": "Boost CO2 max extract duct pressure"
+      },
+      "co2_boost_max_extract_fan_speed_setpoint": {
+        "name": "Boost CO2 max extract fan speed"
+      },
+      "co2_boost_max_supply_duct_pressure_setpoint": {
+        "name": "Boost CO2 max supply duct pressure"
+      },
+      "co2_boost_max_supply_fan_speed_setpoint": {
+        "name": "Boost CO2 max supply fan speed"
+      },
+      "co2_boost_threshold": {
+        "name": "Boost CO2 threshold"
+      },
+      "constant_pressure_alarm_limit": {
+        "name": "Constant duct pressure alarm limit"
+      },
+      "constant_pressure_dead_zone": {
+        "name": "Constant duct pressure dead zone"
+      },
+      "constant_pressure_i_time": {
+        "name": "Constant duct pressure I-time"
+      },
+      "constant_pressure_p_band": {
+        "name": "Constant duct pressure P-band"
+      },
+      "cooker_hood_extract_duct_pressure_setpoint": {
+        "name": "Cooker hood extract duct pressure"
+      },
+      "cooker_hood_extract_fan_speed_setpoint": {
+        "name": "Cooker hood extract fan speed"
+      },
+      "cooker_hood_supply_duct_pressure_setpoint": {
+        "name": "Cooker hood supply duct pressure"
+      },
+      "cooker_hood_supply_fan_speed_setpoint": {
+        "name": "Cooker hood supply fan speed"
+      },
+      "cooker_hood_vacuum_extract_duct_pressure_setpoint": {
+        "name": "Cooker hood & vacuum extract duct pressure"
+      },
+      "cooker_hood_vacuum_extract_fan_speed_setpoint": {
+        "name": "Cooker hood & vacuum extract fan speed"
+      },
+      "cooker_hood_vacuum_overpressure_extract_duct_pressure_setpoint": {
+        "name": "Cooker hood, vacuum & overpressure extract duct pressure"
+      },
+      "cooker_hood_vacuum_overpressure_extract_fan_speed_setpoint": {
+        "name": "Cooker hood, vacuum & overpressure extract fan speed"
+      },
+      "cooker_hood_vacuum_overpressure_supply_duct_pressure_setpoint": {
+        "name": "Cooker hood, vacuum & overpressure supply duct pressure"
+      },
+      "cooker_hood_vacuum_overpressure_supply_fan_speed_setpoint": {
+        "name": "Cooker hood, vacuum & overpressure supply fan speed"
+      },
+      "cooker_hood_vacuum_supply_duct_pressure_setpoint": {
+        "name": "Cooker hood & vacuum supply duct pressure"
+      },
+      "cooker_hood_vacuum_supply_fan_speed_setpoint": {
+        "name": "Cooker hood & vacuum supply fan speed"
+      },
+      "cooling_outdoor_limit": {
+        "name": "Cooling outdoor temperature limit"
+      },
+      "electric_preheater_target_temperature": {
+        "name": "Preheater electric target temperature"
+      },
+      "extract_cold_alarm_limit": {
+        "name": "Alarm limit extract air cold"
+      },
+      "extract_fan_pressure_alarm_delay": {
+        "name": "Alarm delay extract duct pressure"
+      },
+      "extract_filter_alarm_limit": {
+        "name": "Filter guard extract alarm limit"
+      },
+      "extract_hot_alarm_limit": {
+        "name": "Alarm limit extract air hot"
+      },
+      "filter_test_days": {
+        "name": "Filter test weekdays"
+      },
+      "filter_test_extract_fan_speed": {
+        "name": "Filter test extract fan speed"
+      },
+      "filter_test_hour": {
+        "name": "Filter test hour"
+      },
+      "filter_test_supply_fan_speed": {
+        "name": "Filter test supply fan speed"
+      },
+      "gwc_precooling_hysteresis": {
+        "name": "Preheater GWC precooling hysteresis"
+      },
+      "gwc_precooling_outdoor_limit": {
+        "name": "Preheater GWC precooling outdoor limit"
+      },
+      "heating_cooling_limitation_cooling_limit": {
+        "name": "Heating/cooling limitation cooling"
+      },
+      "heating_cooling_limitation_heating_limit": {
+        "name": "Heating/cooling limitation heating"
+      },
+      "heating_outdoor_limit": {
+        "name": "Heating outdoor temperature limit"
+      },
+      "home_extract_duct_pressure_setpoint": {
+        "name": "Home extract duct pressure"
+      },
+      "home_extract_fan_speed_setpoint": {
+        "name": "Home extract fan speed"
+      },
+      "home_supply_duct_pressure_setpoint": {
+        "name": "Home supply duct pressure"
+      },
+      "home_supply_fan_speed_setpoint": {
+        "name": "Home supply fan speed"
+      },
+      "hp_extract_air_temperature": {
+        "name": "Heat pump extract air temperature"
+      },
+      "hp_max_compressor_control_signal": {
+        "name": "Heat pump max compressor control signal"
+      },
+      "hp_min_extract_duct_pressure_setpoint": {
+        "name": "Heat pump min extract duct pressure"
+      },
+      "hp_min_extract_fan_speed_setpoint": {
+        "name": "Heat pump min extract fan speed"
+      },
+      "hp_min_supply_duct_pressure_setpoint": {
+        "name": "Heat pump min supply duct pressure"
+      },
+      "hp_min_supply_fan_speed_setpoint": {
+        "name": "Heat pump min supply fan speed"
+      },
+      "hrc_supply_cold_alarm_limit": {
+        "name": "Alarm limit HRC supply air cold"
+      },
+      "humidity_boost_max_extract_duct_pressure_setpoint": {
+        "name": "Boost humidity max extract duct pressure"
+      },
+      "humidity_boost_max_extract_fan_speed_setpoint": {
+        "name": "Boost humidity max extract fan speed"
+      },
+      "humidity_boost_max_supply_duct_pressure_setpoint": {
+        "name": "Boost humidity max supply duct pressure"
+      },
+      "humidity_boost_max_supply_fan_speed_setpoint": {
+        "name": "Boost humidity max supply fan speed"
+      },
+      "humidity_boost_summer_offset": {
+        "name": "Boost humidity 48h threshold"
+      },
+      "humidity_boost_winter_threshold": {
+        "name": "Boost humidity limit"
+      },
+      "manual_boost_duration": {
+        "name": "Boost manual duration"
+      },
+      "manual_boost_extract_duct_pressure_setpoint": {
+        "name": "Boost manual extract duct pressure"
+      },
+      "manual_boost_extract_fan_speed_setpoint": {
+        "name": "Boost manual extract fan speed"
+      },
+      "manual_boost_supply_duct_pressure_setpoint": {
+        "name": "Boost manual supply duct pressure"
+      },
+      "manual_boost_supply_fan_speed_setpoint": {
+        "name": "Boost manual supply fan speed"
+      },
+      "overpressure_duration": {
+        "name": "Overpressure duration"
+      },
+      "overpressure_extract_duct_pressure_setpoint": {
+        "name": "Overpressure extract duct pressure"
+      },
+      "overpressure_extract_fan_speed_setpoint": {
+        "name": "Overpressure extract fan speed"
+      },
+      "overpressure_max_activations": {
+        "name": "Overpressure max activations per 24h"
+      },
+      "overpressure_supply_duct_pressure_setpoint": {
+        "name": "Overpressure supply duct pressure"
+      },
+      "overpressure_supply_fan_speed_setpoint": {
+        "name": "Overpressure supply fan speed"
+      },
+      "overtime_duration": {
+        "name": "Overtime duration"
+      },
+      "return_water_cold_alarm_limit": {
+        "name": "Alarm limit return water cold"
+      },
+      "room_hot_alarm_limit": {
+        "name": "Alarm limit room temperature high"
+      },
+      "service_reminder_interval": {
+        "name": "Service reminder interval"
+      },
+      "service_reminder_threshold": {
+        "name": "Service reminder threshold"
+      },
+      "silent_mode_duration": {
+        "name": "Silent mode duration"
+      },
+      "silent_mode_humidity_limit": {
+        "name": "Silent mode humidity limit"
+      },
+      "silent_mode_max_activations": {
+        "name": "Silent mode max activations per 24h"
+      },
+      "silent_mode_outdoor_limit": {
+        "name": "Silent mode outside temperature limit"
+      },
+      "summer_night_cooling_extract_duct_pressure_setpoint": {
+        "name": "Summer night cooling extract duct pressure"
+      },
+      "summer_night_cooling_extract_fan_speed_setpoint": {
+        "name": "Summer night cooling extract fan speed"
+      },
+      "summer_night_cooling_outdoor_limit": {
+        "name": "Summer night cooling outdoor limit"
+      },
+      "summer_night_cooling_start_hour": {
+        "name": "Summer night cooling start hour"
+      },
+      "summer_night_cooling_start_temperature": {
+        "name": "Summer night cooling start temperature"
+      },
+      "summer_night_cooling_stop_hour": {
+        "name": "Summer night cooling stop hour"
+      },
+      "summer_night_cooling_stop_temperature": {
+        "name": "Summer night cooling stop temperature"
+      },
+      "summer_night_cooling_supply_duct_pressure_setpoint": {
+        "name": "Summer night cooling supply duct pressure"
+      },
+      "summer_night_cooling_supply_fan_speed_setpoint": {
+        "name": "Summer night cooling supply fan speed"
+      },
+      "summer_night_cooling_temp_diff": {
+        "name": "Summer night cooling temperature difference"
+      },
+      "summer_night_cooling_weekdays": {
+        "name": "Summer night cooling weekdays"
+      },
+      "summer_winter_threshold": {
+        "name": "Summer/winter threshold"
+      },
+      "supply_air_max_limit": {
+        "name": "Supply air maximum limit"
+      },
+      "supply_air_min_limit": {
+        "name": "Supply air minimum limit"
+      },
+      "supply_cold_alarm_limit": {
+        "name": "Alarm limit supply air cold"
+      },
+      "supply_fan_pressure_alarm_delay": {
+        "name": "Alarm delay supply duct pressure"
+      },
+      "supply_filter_alarm_limit": {
+        "name": "Filter guard supply alarm limit"
+      },
+      "supply_hot_alarm_limit": {
+        "name": "Alarm limit supply air hot"
+      },
+      "temperature_boost_max_extract_duct_pressure_setpoint": {
+        "name": "Boost temperature max extract duct pressure"
+      },
+      "temperature_boost_max_extract_fan_speed_setpoint": {
+        "name": "Boost temperature max extract fan speed"
+      },
+      "temperature_boost_max_supply_duct_pressure_setpoint": {
+        "name": "Boost temperature max supply duct pressure"
+      },
+      "temperature_boost_max_supply_fan_speed_setpoint": {
+        "name": "Boost temperature max supply fan speed"
+      },
+      "temperature_decrease_value": {
+        "name": "Temperature decrease offset"
+      },
+      "vacuum_cleaner_extract_duct_pressure_setpoint": {
+        "name": "Central vacuum extract duct pressure"
+      },
+      "vacuum_cleaner_extract_fan_speed_setpoint": {
+        "name": "Central vacuum extract fan speed"
+      },
+      "vacuum_cleaner_supply_duct_pressure_setpoint": {
+        "name": "Central vacuum supply duct pressure"
+      },
+      "vacuum_cleaner_supply_fan_speed_setpoint": {
+        "name": "Central vacuum supply fan speed"
+      },
+      "week_program_days": {
+        "name": "Week program {slot} weekdays"
+      },
+      "winter_boost_outdoor_limit": {
+        "name": "Boost winter limit temperature"
+      }
+    },
+    "select": {
+      "analog_input_sensor_type": {
+        "name": "Analog input {number} sensor type",
+        "state": {
+          "none": "Not in use",
+          "co2_sensor_1": "CO2 sensor 1",
+          "co2_sensor_2": "CO2 sensor 2",
+          "co2_sensor_3": "CO2 sensor 3",
+          "humidity_sensor_1": "Humidity sensor 1",
+          "humidity_sensor_2": "Humidity sensor 2",
+          "humidity_sensor_3": "Humidity sensor 3",
+          "outside_temperature_sensor": "Outside temperature sensor",
+          "room_temperature_sensor_1": "Room temperature sensor 1",
+          "room_temperature_sensor_2": "Room temperature sensor 2",
+          "room_temperature_sensor_3": "Room temperature sensor 3",
+          "external_temperature_deviation": "External temperature setpoint offset",
+          "supply_duct_pressure_pde10": "Supply duct pressure (PDE10)",
+          "extract_duct_pressure_pde30": "Extract duct pressure (PDE30)",
+          "hp_aqua": "HP Aqua",
+          "outside_humidity_rh01": "Outside air humidity (RH01)",
+          "exhaust_humidity_rh31": "Exhaust air humidity (RH31)"
+        }
+      },
+      "annual_program_function": {
+        "name": "Annual program {slot} function",
+        "state": {
+          "off": "Off",
+          "away": "Away",
+          "away_long": "Long away",
+          "heating_disabled": "Heating disabled",
+          "cooling_disabled": "Cooling disabled",
+          "temperature_decrease": "Temperature decrease",
+          "max_heating": "Max heating",
+          "max_cooling": "Max cooling",
+          "relay": "Relay",
+          "boost": "Boost",
+          "closed_circulation": "Closed circulation",
+          "runtime": "Runtime"
+        }
+      },
+      "digital_input_function": {
+        "name": "Digital input {number} function",
+        "state": {
+          "none": "Not in use",
+          "away": "Away",
+          "overpressure": "Overpressure",
+          "cooker_hood": "Cooker hood",
+          "vacuum_cleaner": "Central vacuum cleaner",
+          "boost": "Boost",
+          "supply_fan_guard_pds10": "Supply air fan guard (PDS10)",
+          "heat_recovery_alarm": "Heat recovery alarm",
+          "block_heating": "Block heating",
+          "block_cooling": "Block cooling",
+          "extra_time": "Extra time",
+          "defrost_indication": "Defrost indication",
+          "electric_heater_alarm": "Electric heater alarm (ELH)"
+        }
+      },
+      "extra_heater_type": {
+        "name": "Heating extra supply air type",
+        "state": {
+          "none": "Not in use",
+          "water": "Water coil",
+          "electric": "Electric coil"
+        }
+      },
+      "extract_filter_pressure_sensor_range": {
+        "name": "Filter guard extract sensor range",
+        "state": {
+          "range_0_150_pa": "0–150 Pa",
+          "range_0_200_pa": "0–200 Pa",
+          "range_0_250_pa": "0–250 Pa",
+          "range_0_500_pa": "0–500 Pa"
+        }
+      },
+      "extract_humidity_sensor_type": {
+        "name": "Extract air humidity sensor",
+        "state": {
+          "enervent_rht30": "Enervent RHT30",
+          "amphenol_telaire_rht30": "Amphenol Telaire RHT30"
+        }
+      },
+      "filter_guard_function": {
+        "name": "Filter guard function",
+        "state": {
+          "both_filters": "Both filters",
+          "supply_filter": "Fresh air filter",
+          "extract_filter": "Extract air filter"
+        }
+      },
+      "preheater_type": {
+        "name": "Preheater type",
+        "state": {
+          "none": "Not in use",
+          "electric": "Electric coil",
+          "chg": "Cooling/heating geo-coil (CHG)",
+          "gwc": "Ground-coupled fresh air duct (GWC)"
+        }
+      },
+      "supply_filter_pressure_sensor_range": {
+        "name": "Filter guard supply sensor range",
+        "state": {
+          "range_0_150_pa": "0–150 Pa",
+          "range_0_200_pa": "0–200 Pa",
+          "range_0_250_pa": "0–250 Pa",
+          "range_0_500_pa": "0–500 Pa"
+        }
+      },
+      "temperature_boost_sensor": {
+        "name": "Boost temperature sensor",
+        "state": {
+          "room_temperature_average": "Room temperature, average",
+          "extract_air": "Extract air"
+        }
+      },
+      "temperature_control_mode": {
+        "name": "Temperature control mode",
+        "state": {
+          "supply_air": "Supply air",
+          "extract_air": "Extract air",
+          "room_temperature_average": "Room temperature, average"
+        }
+      },
+      "use_mode": {
+        "name": "Application mode",
+        "state": {
+          "home": "Home",
+          "office": "Office"
+        }
+      },
+      "week_program_function": {
+        "name": "Week program {slot} function",
+        "state": {
+          "off": "Off",
+          "away": "Away",
+          "away_long": "Long away",
+          "heating_disabled": "Heating disabled",
+          "cooling_disabled": "Cooling disabled",
+          "temperature_decrease": "Temperature decrease",
+          "max_heating": "Max heating",
+          "max_cooling": "Max cooling",
+          "relay": "Relay",
+          "boost": "Boost",
+          "closed_circulation": "Closed circulation",
+          "runtime": "Runtime"
+        }
+      }
+    },
+    "sensor": {
+      "absolute_humidity_control_output": {
+        "name": "Absolute humidity control output"
+      },
+      "active_extended_programs": {
+        "name": "Time programs active extended"
+      },
+      "active_extract_duct_pressure_setpoint": {
+        "name": "Active extract duct pressure target"
+      },
+      "active_panel_bus_units": {
+        "name": "Active panel bus units"
+      },
+      "active_supply_duct_pressure_setpoint": {
+        "name": "Active supply duct pressure target"
+      },
+      "active_week_programs": {
+        "name": "Time programs active week"
+      },
+      "alarm_count": {
+        "name": "Alarm count"
+      },
+      "alarm_log": {
+        "name": "Alarm log {number}",
+        "state": {
+          "hrc_supply_air_cold": "HRC supply air cold (TE05)",
+          "supply_air_cold": "Supply air cold (TE10)",
+          "supply_air_hot": "Supply air hot (TE10)",
+          "room_temperature_high": "Room temperature high (TE20)",
+          "extract_air_cold": "Extract air cold (TE30)",
+          "extract_air_hot": "Extract air hot (TE30)",
+          "heat_pump": "Heat pump / MDX alarm",
+          "electric_heater_overheat": "Electric heater overheat (SLP)",
+          "return_water_cold": "Return water cold (TE45)",
+          "heat_recovery_wheel": "Heat recovery wheel (LTO)",
+          "cooling_alarm": "Cooling alarm",
+          "emergency_stop": "Emergency stop",
+          "external_alarm": "External alarm",
+          "service_reminder": "Service reminder",
+          "pressure_switch_pds10": "Pressure switch (PDS10)",
+          "supply_filter_dirty": "Supply air filter dirty",
+          "extract_filter_dirty": "Extract air filter dirty",
+          "supply_filter_low_pressure": "Supply air filter low pressure",
+          "extract_filter_low_pressure": "Extract air filter low pressure",
+          "supply_fan_pressure": "Supply fan pressure",
+          "extract_fan_pressure": "Extract fan pressure",
+          "te50_high_temperature": "TE50 high temperature",
+          "te52_high_temperature": "TE52 high temperature",
+          "supply_fan_rotation": "Supply fan rotation guard",
+          "extract_fan_rotation": "Extract fan rotation guard",
+          "te02_high_temperature": "TE02 high temperature",
+          "service_constant_duct_pressure": "Service reminder (duct pressure limit)"
+        },
+        "state_attributes": {
+          "status": {
+            "name": "Status"
+          },
+          "occurred": {
+            "name": "Occurred"
+          }
+        }
+      },
+      "alarms": {
+        "name": "Alarms",
+        "state": {
+          "none": "No alarms",
+          "hrc_supply_air_cold": "HRC supply air cold (TE05)",
+          "supply_air_cold": "Supply air cold (TE10)",
+          "supply_air_hot": "Supply air hot (TE10)",
+          "room_temperature_high": "Room temperature high (TE20)",
+          "extract_air_cold": "Extract air cold (TE30)",
+          "extract_air_hot": "Extract air hot (TE30)",
+          "heat_pump": "Heat pump / MDX alarm",
+          "electric_heater_overheat": "Electric heater overheat (SLP)",
+          "return_water_cold": "Return water cold (TE45)",
+          "heat_recovery_wheel": "Heat recovery wheel (LTO)",
+          "cooling_alarm": "Cooling alarm",
+          "emergency_stop": "Emergency stop",
+          "external_alarm": "External alarm",
+          "service_reminder": "Service reminder",
+          "pressure_switch_pds10": "Pressure switch (PDS10)",
+          "supply_filter_dirty": "Supply air filter dirty",
+          "extract_filter_dirty": "Extract air filter dirty",
+          "supply_filter_low_pressure": "Supply air filter low pressure",
+          "extract_filter_low_pressure": "Extract air filter low pressure",
+          "supply_fan_pressure": "Supply fan pressure",
+          "extract_fan_pressure": "Extract fan pressure",
+          "te50_high_temperature": "TE50 high temperature",
+          "te52_high_temperature": "TE52 high temperature",
+          "supply_fan_rotation": "Supply fan rotation guard",
+          "extract_fan_rotation": "Extract fan rotation guard",
+          "te02_high_temperature": "TE02 high temperature",
+          "service_constant_duct_pressure": "Service reminder (duct pressure limit)",
+          "other": "Other alarm"
+        },
+        "state_attributes": {
+          "active_alarms": {
+            "name": "Active alarms"
+          },
+          "alarm_class_a": {
+            "name": "Class A alarm"
+          },
+          "alarm_class_b": {
+            "name": "Class B alarm"
+          },
+          "log_count": {
+            "name": "Logged alarms"
+          }
+        }
+      },
+      "analog_input_value": {
+        "name": "Analog input {number} value"
+      },
+      "analog_input_voltage": {
+        "name": "Analog input {number} voltage"
+      },
+      "analog_output_voltage": {
+        "name": "Analog output {number} voltage"
+      },
+      "board_type_code": {
+        "name": "Board type code"
+      },
+      "cascade_setpoint": {
+        "name": "Cascade supply air setpoint"
+      },
+      "circulation_fan_speed": {
+        "name": "Circulation fan speed"
+      },
+      "clock_offset": {
+        "name": "Clock offset"
+      },
+      "cloud_enabled": {
+        "name": "Network eAir web",
+        "state": {
+          "disabled": "Disabled",
+          "enabled": "Enabled"
+        }
+      },
+      "cloud_pin": {
+        "name": "Network eAir web PIN"
+      },
+      "cloud_port": {
+        "name": "Network eAir cloud port"
+      },
+      "cloud_status": {
+        "name": "Network eAir web status",
+        "state": {
+          "connection_timeout": "Connection timeout",
+          "needs_pairing": "Needs pairing",
+          "connected": "Connected",
+          "disconnected": "Disconnected"
+        }
+      },
+      "cooling_alarm_delay": {
+        "name": "Alarm delay cooling"
+      },
+      "dhcp_mode": {
+        "name": "Network DHCP",
+        "state": {
+          "enabled": "Enabled",
+          "disabled": "Disabled"
+        }
+      },
+      "di9_pulse_count": {
+        "name": "Digital input 9 pulse count"
+      },
+      "display_setpoint": {
+        "name": "Effective temperature setpoint"
+      },
+      "dns_address": {
+        "name": "Network DNS server"
+      },
+      "electric_heater_overheat_alarm_delay": {
+        "name": "Alarm delay electric heater overheat"
+      },
+      "emergency_stop_alarm_delay": {
+        "name": "Alarm delay emergency stop"
+      },
+      "exhaust_air_temperature": {
+        "name": "Exhaust air temperature"
+      },
+      "external_alarm_delay": {
+        "name": "Alarm delay external"
+      },
+      "extract_air_before_hrc_temperature": {
+        "name": "Extract air temperature before HRC"
+      },
+      "extract_air_humidity": {
+        "name": "Extract air humidity"
+      },
+      "extract_air_humidity_48h_average": {
+        "name": "Extract air humidity (48h average)"
+      },
+      "extract_air_temperature": {
+        "name": "Extract air temperature"
+      },
+      "extract_cold_alarm_delay": {
+        "name": "Alarm delay extract air cold"
+      },
+      "extract_fan_calibration_voltage": {
+        "name": "Fan calibration extract {speed}%"
+      },
+      "extract_fan_speed": {
+        "name": "Extract fan speed"
+      },
+      "extract_filter_pressure": {
+        "name": "Extract filter pressure difference"
+      },
+      "extract_hot_alarm_delay": {
+        "name": "Alarm delay extract air hot"
+      },
+      "fresh_air_temperature": {
+        "name": "Fresh air temperature"
+      },
+      "gateway_address": {
+        "name": "Network gateway"
+      },
+      "heat_pump_alarm_delay": {
+        "name": "Alarm delay heat pump"
+      },
+      "heat_recovery_efficiency_extract": {
+        "name": "Heat recovery efficiency (extract air)"
+      },
+      "heat_recovery_efficiency_supply": {
+        "name": "Heat recovery efficiency (supply air)"
+      },
+      "hp_supply_air_temperature": {
+        "name": "HP/MDX supply air temperature"
+      },
+      "hrc_supply_cold_alarm_delay": {
+        "name": "Alarm delay HRC supply air cold"
+      },
+      "hrc_wheel_alarm_delay": {
+        "name": "Alarm delay heat recovery wheel"
+      },
+      "ip_address": {
+        "name": "Network IP address"
+      },
+      "modbus_address": {
+        "name": "Modbus address"
+      },
+      "modbus_baud_rate": {
+        "name": "Modbus baud rate",
+        "state": {
+          "baud_9600": "9600 bps",
+          "baud_19200": "19200 bps",
+          "baud_115200": "115200 bps"
+        }
+      },
+      "modbus_interface": {
+        "name": "Modbus interface",
+        "state": {
+          "modbus_rtu": "Modbus RTU",
+          "modbus_tcp": "Modbus TCP/IP"
+        }
+      },
+      "modbus_parity": {
+        "name": "Modbus parity",
+        "state": {
+          "none": "None",
+          "even": "Even"
+        }
+      },
+      "netmask": {
+        "name": "Network subnet mask"
+      },
+      "ntc_x6_temperature": {
+        "name": "NTC input X6 temperature"
+      },
+      "ntc_x7_temperature": {
+        "name": "NTC input X7 temperature"
+      },
+      "outdoor_air_24h_average": {
+        "name": "Outdoor air temperature (24h average)"
+      },
+      "panel_1_temperature": {
+        "name": "Panel 1 temperature"
+      },
+      "panel_2_temperature": {
+        "name": "Panel 2 temperature"
+      },
+      "return_water_cold_alarm_delay": {
+        "name": "Alarm delay return water cold"
+      },
+      "return_water_temperature": {
+        "name": "Return water temperature"
+      },
+      "room_hot_alarm_delay": {
+        "name": "Alarm delay room temperature high"
+      },
+      "room_temperature": {
+        "name": "Room temperature"
+      },
+      "service_reminder_days": {
+        "name": "Service reminder"
+      },
+      "service_reminder_elapsed": {
+        "name": "Service reminder elapsed"
+      },
+      "supply_air_absolute_humidity": {
+        "name": "Supply air absolute humidity"
+      },
+      "supply_air_after_hrc_temperature": {
+        "name": "Supply air temperature after HRC"
+      },
+      "supply_air_temperature": {
+        "name": "Supply air temperature"
+      },
+      "supply_cold_alarm_delay": {
+        "name": "Alarm delay supply air cold"
+      },
+      "supply_fan_calibration_voltage": {
+        "name": "Fan calibration supply {speed}%"
+      },
+      "supply_fan_speed": {
+        "name": "Supply fan speed"
+      },
+      "supply_filter_pressure": {
+        "name": "Supply filter pressure difference"
+      },
+      "supply_hot_alarm_delay": {
+        "name": "Alarm delay supply air hot"
+      },
+      "temperature_control_step": {
+        "name": "Temperature control step",
+        "state": {
+          "none": "None",
+          "cooling": "Cooling",
+          "heat_recovery": "Heat recovery",
+          "heating": "Heating",
+          "startup": "Startup",
+          "dehumidification": "Dehumidification"
+        }
+      },
+      "temperature_controller_output": {
+        "name": "Temperature controller output"
+      },
+      "upcoming_time_program": {
+        "name": "Time program upcoming"
+      },
+      "uptime": {
+        "name": "Uptime"
+      }
+    },
+    "switch": {
+      "arctic_mode_enabled": {
+        "name": "Arctic mode"
+      },
+      "away_cooling_enabled": {
+        "name": "Away cooling"
+      },
+      "away_heating_enabled": {
+        "name": "Away heating"
+      },
+      "chg_coil_enabled": {
+        "name": "Preheater CHG/GWC coil"
+      },
+      "co2_boost_enabled": {
+        "name": "Boost CO2"
+      },
+      "constant_duct_pressure_control": {
+        "name": "Constant duct pressure control"
+      },
+      "cooling_enabled": {
+        "name": "Cooling"
+      },
+      "eco_mode": {
+        "name": "Eco mode"
+      },
+      "extra_heater_enabled": {
+        "name": "Heating extra supply air"
+      },
+      "filter_guard_enabled": {
+        "name": "Filter guard"
+      },
+      "heater_cool_off_in_stop": {
+        "name": "Heating cool-off in stop"
+      },
+      "heating_cooling_limitation_enabled": {
+        "name": "Heating/cooling limitation"
+      },
+      "heating_enabled": {
+        "name": "Heating"
+      },
+      "hp_after_heating_only_during_defrost": {
+        "name": "Heat pump after-heating only during defrosting"
+      },
+      "hp_extract_air_coil_enabled": {
+        "name": "Heat pump extract air coil"
+      },
+      "hrc_defrosting_enabled": {
+        "name": "HRC defrosting"
+      },
+      "hrc_humidity_removal_boost": {
+        "name": "HRC humidity removal boost"
+      },
+      "humidity_boost_enabled": {
+        "name": "Boost humidity"
+      },
+      "max_heat_cool_mode_enabled": {
+        "name": "Max heating/cooling mode enabled"
+      },
+      "overtime": {
+        "name": "Overtime"
+      },
+      "preheater_enabled": {
+        "name": "Preheater"
+      },
+      "room_sensor_1_enabled": {
+        "name": "Room temperature sensor 1"
+      },
+      "room_sensor_2_enabled": {
+        "name": "Room temperature sensor 2"
+      },
+      "room_sensor_3_enabled": {
+        "name": "Room temperature sensor 3"
+      },
+      "service_reminder_enabled": {
+        "name": "Service reminder enabled"
+      },
+      "silent_mode": {
+        "name": "Silent mode"
+      },
+      "silent_mode_feature_enabled": {
+        "name": "Silent mode enabled"
+      },
+      "summer_night_cooling": {
+        "name": "Summer night cooling"
+      },
+      "summer_night_cooling_block_cooling": {
+        "name": "Summer night cooling block active cooling"
+      },
+      "te20_room_sensor_enabled": {
+        "name": "Room temperature sensor TE20"
+      },
+      "te21_room_sensor_enabled": {
+        "name": "Room temperature sensor TE21"
+      },
+      "temperature_boost_enabled": {
+        "name": "Boost temperature"
+      },
+      "temperature_decrease": {
+        "name": "Temperature decrease"
+      }
+    },
+    "time": {
+      "annual_program_start": {
+        "name": "Annual program {slot} start"
+      },
+      "annual_program_stop": {
+        "name": "Annual program {slot} stop"
+      },
+      "week_program_start": {
+        "name": "Week program {slot} start"
+      },
+      "week_program_stop": {
+        "name": "Week program {slot} stop"
+      }
+    }
+  }
+}
